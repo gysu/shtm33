@@ -2,7 +2,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>電信工程施工進度_v1.7</title>
+  <title>電信維運工程施工進度儀表板</title>
   <style id="mcp-host-fonts">
     @font-face {
       font-family: "Anthropic Sans";
@@ -36,57 +36,128 @@
       --bg2: var(--color-background-secondary);
       --b: var(--color-border-secondary);
     }
+    html[data-theme="light"] { color-scheme: light; }
+    html[data-theme="dark"] { color-scheme: dark; }
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
     }
     body {
-      font-family: "Anthropic Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: "Anthropic Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
       background: var(--color-background-primary, #fff);
       color: var(--color-text-primary, #131313);
       padding: 20px;
+      line-height: 1.45;
     }
     html, body {
-      scrollbar-width: none;
-    }
-    html::-webkit-scrollbar, body::-webkit-scrollbar {
-      width: 0;
-      height: 0;
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-border-secondary) transparent;
     }
     
     .db-header {
-      margin-bottom: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 1.25rem;
       border-bottom: 0.5px solid var(--color-border-tertiary);
       padding-bottom: 1rem;
     }
     .db-header h1 {
-      font-size: 24px;
-      font-weight: 600;
+      font-size: 22px;
+      font-weight: 700;
       color: var(--color-text-primary);
+      letter-spacing: -0.01em;
     }
     .db-header p {
-      font-size: 14px;
+      font-size: 13px;
       color: var(--color-text-tertiary);
       margin-top: 4px;
     }
+    .header-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .last-updated {
+      font-size: 12px;
+      color: var(--color-text-tertiary);
+      margin-right: 4px;
+    }
+    .toolbar-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border: 0.5px solid var(--color-border-secondary);
+      border-radius: var(--border-radius-md);
+      background: var(--color-background-secondary);
+      color: var(--color-text-primary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+    .toolbar-btn:hover {
+      background: var(--color-background-info);
+      color: var(--color-text-info);
+      border-color: var(--color-border-info);
+    }
+    .toolbar-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
 
     .loading-status {
-      display: inline-block;
-      padding: 6px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
       background: var(--color-background-warning);
       color: var(--color-text-warning);
-      border-radius: 4px;
+      border: 0.5px solid var(--color-border-tertiary);
+      border-radius: var(--border-radius-md);
       font-size: 13px;
       margin-bottom: 15px;
       line-height: 1.5;
     }
+    .spinner {
+      width: 15px;
+      height: 15px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
-    .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 1.5rem; }
-    .metric { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 1rem; border: 0.5px solid var(--color-border-tertiary); }
-    .metric-label { font-size: 12px; color: var(--color-text-secondary); margin: 0 0 4px; }
-    .metric-value { font-size: 24px; font-weight: 600; margin: 0; color: var(--color-text-primary); }
-    .metric-sub { font-size: 11px; color: var(--color-text-tertiary); margin: 2px 0 0; }
+    .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; margin-bottom: 1.25rem; }
+    .metric {
+      background: var(--color-background-secondary);
+      border-radius: var(--border-radius-md);
+      padding: 0.9rem 1rem;
+      border: 1px solid var(--color-border-tertiary);
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .metric.clickable { cursor: pointer; user-select: none; }
+    .metric.clickable:hover {
+      transform: translateY(-1px);
+      border-color: var(--color-border-info);
+      box-shadow: var(--shadow-sm);
+    }
+    .metric.active-kpi {
+      border-color: var(--color-text-info);
+      background: var(--color-background-info);
+      box-shadow: 0 0 0 1px var(--color-border-info);
+    }
+    .metric-label { font-size: 12px; color: var(--color-text-secondary); margin: 0 0 4px; display: flex; justify-content: space-between; align-items: center; }
+    .metric-value { font-size: 24px; font-weight: 700; margin: 0; color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
+    .metric-sub { font-size: 11px; color: var(--color-text-tertiary); margin: 3px 0 0; }
     
     .card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem; margin-bottom: 1rem; box-shadow: var(--shadow-sm); }
     .card-title { font-size: 14px; font-weight: 600; color: var(--color-text-primary); margin: 0; }
@@ -94,10 +165,10 @@
     .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.25rem; margin-bottom: 1rem; }
     
     /* 橫條圖互動樣式 */
-    .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12px; padding: 4px 6px; border-radius: 6px; transition: all 0.1s ease; border: 0.5px solid transparent; }
-    #budget-bars .bar-row, #bureau-bars .bar-row, #purpose-bars .bar-row { cursor: pointer; }
-    #budget-bars .bar-row:hover, #bureau-bars .bar-row:hover, #purpose-bars .bar-row:hover { background: var(--color-background-secondary); }
-    #budget-bars .bar-row.active, #bureau-bars .bar-row.active, #purpose-bars .bar-row.active { background: var(--color-background-info); border-color: var(--color-border-info); font-weight: 500; }
+    .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12px; padding: 4px 6px; border-radius: 6px; transition: all 0.12s ease; border: 0.5px solid transparent; }
+    #budget-bars .bar-row, #bureau-bars .bar-row, #purpose-bars .bar-row, #designer-bars .bar-row { cursor: pointer; }
+    #budget-bars .bar-row:hover, #bureau-bars .bar-row:hover, #purpose-bars .bar-row:hover, #designer-bars .bar-row:hover { background: var(--color-background-secondary); border-color: var(--color-border-secondary); }
+    #budget-bars .bar-row.active, #bureau-bars .bar-row.active, #purpose-bars .bar-row.active, #designer-bars .bar-row.active { background: var(--color-background-info) !important; border-color: var(--color-border-info) !important; font-weight: 600; }
 
     /* 看板收合引擎 */
     .hide-board-engine { display: none !important; }
@@ -126,19 +197,481 @@
     .filter-btn:hover { background: var(--color-background-secondary); color: var(--color-text-primary); }
     .filter-btn.active { background: var(--color-background-info); color: var(--color-text-info); border-color: var(--color-border-info); font-weight: 500; }
     
-    .search-input-box { width: 100%; max-width: 480px; height: 36px; padding: 8px 12px; font-size: 13px; background: var(--color-background-primary); color: var(--color-text-primary); border: 0.5px solid var(--color-border-primary, rgba(0,0,0,0.4)); border-radius: var(--border-radius-md); outline: none; transition: all 0.15s ease; margin-bottom: 1rem; }
+    .search-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 0.85rem;
+    }
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 260px;
+      max-width: 520px;
+    }
+    .search-input-box {
+      width: 100%;
+      height: 36px;
+      padding: 8px 34px 8px 12px;
+      font-size: 13px;
+      background: var(--color-background-primary);
+      color: var(--color-text-primary);
+      border: 0.5px solid var(--color-border-primary, rgba(0,0,0,0.4));
+      border-radius: var(--border-radius-md);
+      outline: none;
+      transition: all 0.15s ease;
+    }
     .search-input-box:focus { border-color: var(--color-border-info); box-shadow: 0 0 0 3px var(--color-background-info); }
+    .search-clear-btn {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 20px;
+      height: 20px;
+      border: none;
+      border-radius: 50%;
+      background: var(--color-background-secondary);
+      color: var(--color-text-secondary);
+      font-size: 12px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    .search-clear-btn:hover { background: var(--color-border-secondary); color: var(--color-text-primary); }
+    .quick-search-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11px; color: var(--color-text-tertiary); }
+    .quick-pill {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      border: 0.5px dashed var(--color-border-secondary);
+      background: transparent;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .quick-pill:hover { background: var(--color-background-info); color: var(--color-text-info); border-style: solid; border-color: var(--color-border-info); }
 
-    /* 表格總寬度與欄位固定設定 */
-    .table-container { overflow-x: auto; background: var(--color-background-primary); border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary); }
+    /* 目前生效篩選條件摘要列 */
+    .active-filters-bar {
+      display: none;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      border-radius: var(--border-radius-md);
+      background: var(--color-background-secondary);
+      border: 0.5px solid var(--color-border-tertiary);
+      font-size: 12px;
+    }
+    .active-filters-bar.has-filters { display: flex; }
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: var(--color-background-info);
+      color: var(--color-text-info);
+      border: 0.5px solid var(--color-border-info);
+      font-size: 11px;
+      font-weight: 500;
+    }
+    .filter-chip button {
+      border: none;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+      padding: 0 2px;
+      opacity: 0.75;
+    }
+    .filter-chip button:hover { opacity: 1; }
+
+    /* 表格總寬度與欄位固定設定（啟用垂直+水平捲動讓 Sticky 表頭真正生效） */
+    .table-container {
+      overflow: auto;
+      max-height: 72vh;
+      background: var(--color-background-primary);
+      border-radius: var(--border-radius-md);
+      border: 0.5px solid var(--color-border-tertiary);
+      position: relative;
+    }
     #detail-table { width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed; min-width: 1850px; }
-    #detail-table th { text-align: left; padding: 8px; border-bottom: 0.5px solid var(--color-border-secondary); color: var(--color-text-secondary); font-weight: 500; background: var(--color-background-secondary); }
+    #detail-table th { text-align: left; padding: 8px; border-bottom: 0.5px solid var(--color-border-secondary); color: var(--color-text-secondary); font-weight: 600; background: var(--color-background-secondary); }
     #detail-table td { padding: 8px; border-bottom: 0.5px solid var(--color-border-tertiary); color: var(--color-text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #detail-table tr:hover td { background: var(--color-background-secondary); }
+    #detail-table tbody tr:hover td { background: var(--color-background-secondary); }
 
-    .note-input { width: 130px; height: 26px; font-size: 12px; padding: 2px 6px; border: 0.5px solid var(--color-border-primary); border-radius: 4px; background: var(--color-background-primary); color: var(--color-text-primary); }
-    .note-save-btn { font-size: 11px; font-weight: 600; padding: 4px 8px; background: var(--color-background-info); color: var(--color-text-info); border: none; border-radius: 4px; cursor: pointer; margin-left: 4px; }
-    .note-save-btn:hover { opacity: 0.8; }
+    .note-input { width: 130px; height: 26px; font-size: 12px; padding: 2px 6px; border: 0.5px solid var(--color-border-primary); border-radius: 4px; background: var(--color-background-primary); color: var(--color-text-primary); transition: border-color 0.15s, box-shadow 0.15s; }
+    .note-input.dirty { border-color: #BA7517; box-shadow: 0 0 0 2px var(--color-background-warning); }
+    .note-save-btn { font-size: 11px; font-weight: 600; padding: 4px 8px; background: var(--color-background-info); color: var(--color-text-info); border: none; border-radius: 4px; cursor: pointer; margin-left: 4px; white-space: nowrap; }
+    .note-save-btn:hover { opacity: 0.85; }
+    .note-save-btn.dirty-btn { background: var(--color-background-warning); color: var(--color-text-warning); border: 0.5px solid #BA7517; }
+
+    /* 分頁列 */
+    .pagination-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 8px 4px 0;
+      font-size: 12px;
+      color: var(--color-text-secondary);
+    }
+    .pagination-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .page-btn {
+      padding: 4px 10px;
+      font-size: 12px;
+      border: 0.5px solid var(--color-border-secondary);
+      border-radius: 6px;
+      background: var(--color-background-primary);
+      color: var(--color-text-primary);
+      cursor: pointer;
+    }
+    .page-btn:hover:not(:disabled) { background: var(--color-background-info); color: var(--color-text-info); border-color: var(--color-border-info); }
+    .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .page-size-select {
+      padding: 4px 8px;
+      font-size: 12px;
+      border: 0.5px solid var(--color-border-secondary);
+      border-radius: 6px;
+      background: var(--color-background-primary);
+      color: var(--color-text-primary);
+    }
+
+    /* 密碼驗證彈窗 */
+    .auth-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 18, 24, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 16px;
+    }
+    .auth-overlay.open { display: flex; }
+    .auth-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--color-background-primary);
+      border: 1px solid var(--color-border-secondary);
+      border-radius: var(--border-radius-lg);
+      padding: 24px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
+    }
+    .auth-card h2 { font-size: 18px; margin-bottom: 6px; color: var(--color-text-primary); }
+    .auth-card p { font-size: 13px; color: var(--color-text-tertiary); margin-bottom: 16px; }
+    .auth-input-wrap { position: relative; margin-bottom: 12px; }
+    .auth-input {
+      width: 100%;
+      height: 40px;
+      padding: 8px 40px 8px 12px;
+      font-size: 14px;
+      border: 1px solid var(--color-border-secondary);
+      border-radius: var(--border-radius-md);
+      background: var(--color-background-secondary);
+      color: var(--color-text-primary);
+      outline: none;
+    }
+    .auth-input:focus { border-color: var(--color-text-info); box-shadow: 0 0 0 3px var(--color-background-info); }
+    .auth-eye-btn {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 15px;
+      color: var(--color-text-tertiary);
+      padding: 4px;
+    }
+    .auth-submit-btn {
+      width: 100%;
+      height: 40px;
+      border: none;
+      border-radius: var(--border-radius-md);
+      background: var(--color-text-info);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .auth-submit-btn:hover { opacity: 0.9; }
+    .auth-error {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--color-text-danger);
+      min-height: 18px;
+    }
+
+    /* Toast 通知 */
+    .toast-container {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 9500;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      padding: 10px 14px;
+      border-radius: var(--border-radius-md);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+      border: 0.5px solid var(--color-border-secondary);
+      background: var(--color-background-primary);
+      color: var(--color-text-primary);
+      animation: toastIn 0.2s ease;
+      max-width: 340px;
+    }
+    .toast.success { background: var(--color-background-success); color: var(--color-text-success); border-color: var(--color-border-success); }
+    .toast.error { background: var(--color-background-danger); color: var(--color-text-danger); border-color: var(--color-border-danger); }
+    .toast.info { background: var(--color-background-info); color: var(--color-text-info); border-color: var(--color-border-info); }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* 回到頂部浮動按鈕 */
+    .back-to-top {
+      position: fixed;
+      right: 20px;
+      bottom: 72px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 0.5px solid var(--color-border-secondary);
+      background: var(--color-background-primary);
+      color: var(--color-text-primary);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      z-index: 9000;
+      transition: all 0.15s ease;
+    }
+    .back-to-top.show { display: flex; }
+    .back-to-top:hover { background: var(--color-background-info); color: var(--color-text-info); border-color: var(--color-border-info); }
+
+    /* 交商進度追蹤與甘特圖面板 */
+    .sched-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      background: var(--color-background-secondary);
+      border-radius: var(--border-radius-md);
+      border: 0.5px solid var(--color-border-tertiary);
+    }
+    .sched-date-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--color-text-secondary);
+    }
+    .sched-date-input {
+      height: 30px;
+      padding: 2px 8px;
+      font-size: 12px;
+      border: 0.5px solid var(--color-border-secondary);
+      border-radius: 6px;
+      background: var(--color-background-primary);
+      color: var(--color-text-primary);
+      font-family: inherit;
+    }
+    .sched-tabs {
+      display: inline-flex;
+      background: var(--color-background-primary);
+      border: 0.5px solid var(--color-border-secondary);
+      border-radius: var(--border-radius-md);
+      padding: 2px;
+      gap: 2px;
+    }
+    .sched-tab-btn {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .sched-tab-btn.active {
+      background: var(--color-background-info);
+      color: var(--color-text-info);
+      font-weight: 600;
+    }
+    .sched-summary-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .sched-kpi-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: var(--border-radius-md);
+      background: var(--color-background-secondary);
+      border: 0.5px solid var(--color-border-tertiary);
+      font-size: 12px;
+      color: var(--color-text-secondary);
+    }
+    .sched-kpi-pill b {
+      font-size: 14px;
+      color: var(--color-text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+    .sched-subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: var(--color-text-secondary);
+    }
+
+    /* 🎯 逾期預警分級與責任進度矩陣樣式 */
+    .urgency-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .urgency-card {
+      background: var(--color-background-secondary);
+      border: 1px solid var(--color-border-tertiary);
+      border-left: 4px solid var(--urg-color, #888780);
+      border-radius: var(--border-radius-md);
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+    .urgency-card:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-sm);
+      border-color: var(--urg-color, var(--color-border-info));
+    }
+    .urgency-card.active {
+      background: var(--color-background-info);
+      border-color: var(--color-text-info);
+      box-shadow: 0 0 0 1px var(--color-border-info);
+    }
+    .urgency-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-text-secondary);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .urgency-count {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--urg-color, var(--color-text-primary));
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+    .urgency-sub {
+      font-size: 11px;
+      color: var(--color-text-tertiary);
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+    .progress-matrix-wrap {
+      border: 0.5px solid var(--color-border-tertiary);
+      border-radius: var(--border-radius-md);
+      overflow: auto;
+      max-height: 360px;
+      background: var(--color-background-primary);
+    }
+    .progress-matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 680px;
+    }
+    .progress-matrix-table th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--color-background-secondary);
+      color: var(--color-text-secondary);
+      font-weight: 600;
+      font-size: 12px;
+      padding: 8px 10px;
+      text-align: right;
+      border-bottom: 1px solid var(--color-border-secondary);
+      white-space: nowrap;
+    }
+    .progress-matrix-table th:first-child { text-align: left; }
+    .progress-matrix-table td {
+      padding: 8px 10px;
+      border-bottom: 0.5px solid var(--color-border-tertiary);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-text-primary);
+      white-space: nowrap;
+    }
+    .progress-matrix-table td:first-child { text-align: left; font-weight: 600; }
+    .progress-matrix-table tbody tr {
+      cursor: pointer;
+      transition: background 0.1s ease;
+    }
+    .progress-matrix-table tbody tr:hover {
+      background: var(--color-background-secondary);
+    }
+    .progress-matrix-table tbody tr.active-row {
+      background: var(--color-background-info);
+    }
+    .pm-bar-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: 140px;
+      justify-content: flex-end;
+    }
+    .pm-bar-track {
+      flex: 1;
+      height: 8px;
+      background: var(--color-background-secondary);
+      border-radius: 99px;
+      overflow: hidden;
+      display: flex;
+    }
+    .pm-bar-seg { height: 100%; }
+
+    @media (max-width: 640px) {
+      body { padding: 12px; }
+      .two-col { grid-template-columns: 1fr; }
+      .table-container { max-height: 65vh; }
+    }
 
     .file-upload-label { font-size: 11px; font-weight: 600; padding: 4px 8px; background: var(--color-background-secondary); border: 0.5px solid var(--color-border-secondary); border-radius: 4px; cursor: pointer; display: inline-block; }
     .file-upload-label:hover { background: var(--color-background-info); color: var(--color-text-info); }
@@ -269,11 +802,14 @@
       --color-text-secondary: light-dark(rgba(61, 61, 58, 1), rgba(194, 192, 182, 1));
       --color-text-tertiary: light-dark(rgba(115, 114, 108, 1), rgba(156, 154, 146, 1));
       --color-text-info: light-dark(rgba(50, 102, 173, 1), rgba(128, 170, 221, 1));
+      --color-text-warning: light-dark(rgba(133, 88, 12, 1), rgba(242, 198, 109, 1));
       --color-text-danger: light-dark(rgba(127, 44, 40, 1), rgba(238, 136, 132, 1));
       --color-text-success: light-dark(rgba(38, 91, 25, 1), rgba(122, 185, 72, 1));
       --color-border-primary: light-dark(rgba(31, 30, 29, 0.4), rgba(222, 220, 209, 0.4));
       --color-border-secondary: light-dark(rgba(31, 30, 29, 0.3), rgba(222, 220, 209, 0.3));
       --color-border-tertiary: light-dark(rgba(31, 30, 29, 0.15), rgba(222, 220, 209, 0.15));
+      --color-border-info: light-dark(rgba(50, 102, 173, 0.55), rgba(128, 170, 221, 0.55));
+      --color-border-danger: light-dark(rgba(167, 61, 57, 0.55), rgba(238, 136, 132, 0.55));
       --color-border-success: light-dark(rgba(67, 116, 38, 1), rgba(89, 145, 48, 1));
       --border-radius-md: 8px;
       --border-radius-lg: 12px;
@@ -283,22 +819,72 @@
 </head>
 <body>
 
+  <!-- 密碼驗證彈窗 -->
+  <div id="auth-overlay" class="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <form id="auth-form" class="auth-card">
+      <h2 id="auth-title">🔐 工程儀表板存取驗證</h2>
+      <p>請輸入網頁瀏覽密碼以檢視雲林中心工單與路權進度。</p>
+      <div class="auth-input-wrap">
+        <input type="password" id="auth-password-input" class="auth-input" placeholder="請輸入密碼..." autocomplete="current-password" required>
+        <button type="button" id="auth-eye-btn" class="auth-eye-btn" title="顯示/隱藏密碼">👁️</button>
+      </div>
+      <button type="submit" id="auth-submit-btn" class="auth-submit-btn">進入儀表板</button>
+      <div id="auth-error" class="auth-error"></div>
+    </form>
+  </div>
+
   <div class="db-header">
-    <h1>電信維運工程施工進度儀表板</h1>
-    <p id="bureau-date-label">雲林中心工單管理核心數據分析</p>
+    <div>
+      <h1>電信維運工程施工進度儀表板</h1>
+      <p id="bureau-date-label">雲林中心工單管理核心數據分析</p>
+    </div>
+    <div class="header-toolbar">
+      <span id="last-updated-label" class="last-updated"></span>
+      <button type="button" class="toolbar-btn" id="btn-refresh-data" title="從雲端重新抓取最新工單與路權資料">🔄 重新整理</button>
+      <button type="button" class="toolbar-btn" id="btn-toggle-all-charts" title="一鍵收合或展開上方所有圖表看板">📈 展開圖表</button>
+      <button type="button" class="toolbar-btn" id="btn-toggle-theme" title="切換淺色 / 深色介面">🌓 切換主題</button>
+    </div>
   </div>
 
   <div id="loading-indicator" class="loading-status">
-     🔄 請稍候
+    <span class="spinner"></span>
+    <span>正在載入雲端工單與路權資料，請稍候...</span>
   </div>
 
   <div class="metric-grid">
-    <div class="metric"><p class="metric-label">工作單總數</p><p class="metric-value" id="m-total-jobs">-</p><p class="metric-sub">雲林轄區全局</p></div>
-    <div class="metric"><p class="metric-label">交商積點總計</p><p class="metric-value" id="m-total-points">-</p><p class="metric-sub">各施工類別累計</p></div>
-    <div class="metric"><p class="metric-label">已完工回報</p><p class="metric-value" id="m-completed-jobs" style="color:#1D9E75">-</p><p class="metric-sub" id="m-completed-rate">完成率 -%</p></div>
-    <div class="metric"><p class="metric-label">未完工續派</p><p class="metric-value" id="m-delayed-jobs" style="color:#BA7517">-</p><p class="metric-sub">擇日續派工</p></div>
-    <div class="metric"><p class="metric-label">尚未回報/待排</p><p class="metric-value" id="m-pending-jobs" style="color:#888780">-</p><p class="metric-sub">管線審查與施工中</p></div>
+    <div class="metric clickable" data-kpi-status="all" title="點擊檢視全部狀態工單">
+      <p class="metric-label"><span>工作單總數</span><span style="font-size:10px;opacity:0.7;">全部</span></p>
+      <p class="metric-value" id="m-total-jobs">-</p>
+      <p class="metric-sub" id="m-total-sub">雲林轄區全局</p>
+    </div>
+    <div class="metric">
+      <p class="metric-label">交商積點總計</p>
+      <p class="metric-value" id="m-total-points">-</p>
+      <p class="metric-sub" id="m-points-sub">各施工類別累計</p>
+    </div>
+    <div class="metric clickable" data-kpi-status="completed" title="點擊篩選「已完工」工單">
+      <p class="metric-label"><span>已完工回報</span><span style="font-size:10px;opacity:0.7;">篩選</span></p>
+      <p class="metric-value" id="m-completed-jobs" style="color:#1D9E75">-</p>
+      <p class="metric-sub" id="m-completed-rate">完成率 -%</p>
+    </div>
+    <div class="metric clickable" data-kpi-status="overdue" title="點擊篩選「逾期」工單">
+      <p class="metric-label"><span>⚠️ 逾期工單</span><span style="font-size:10px;opacity:0.7;">篩選</span></p>
+      <p class="metric-value" id="m-overdue-jobs" style="color:var(--color-text-danger)">-</p>
+      <p class="metric-sub" id="m-overdue-sub">超過預完日期未完工</p>
+    </div>
+    <div class="metric clickable" data-kpi-status="delayed" title="點擊篩選「擇日續工」工單">
+      <p class="metric-label"><span>未完工續派</span><span style="font-size:10px;opacity:0.7;">篩選</span></p>
+      <p class="metric-value" id="m-delayed-jobs" style="color:#BA7517">-</p>
+      <p class="metric-sub">擇日續派工</p>
+    </div>
+    <div class="metric clickable" data-kpi-status="pending" title="點擊篩選「施工/未回報」工單">
+      <p class="metric-label"><span>尚未回報/待排</span><span style="font-size:10px;opacity:0.7;">篩選</span></p>
+      <p class="metric-value" id="m-pending-jobs" style="color:#888780">-</p>
+      <p class="metric-sub">管線審查與施工中</p>
+    </div>
   </div>
+
+  <div id="charts-dashboard-wrapper" class="hide-board-engine">
 
   <div class="two-col">
     <div class="card">
@@ -359,66 +945,195 @@
 
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-      <p class="card-title">設計同仁工作負荷與責任積點量級看板 (依件數降序排行)</p>
+      <p class="card-title">設計同仁工作負荷與責任積點量級看板 (點擊篩選，依件數降序排行)</p>
       <button class="filter-btn" id="btn-toggle-designer">📊 隱藏看板</button>
     </div>
     <div id="designer-bars"></div>
   </div>
+  </div><!-- /#charts-dashboard-wrapper -->
 
-  <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-      <p class="card-title" style="margin:0">進階動態交叉五維篩選與智慧搜尋控制台</p>
-      <div style="display:flex; align-items:center; gap:10px;">
-        <span style="font-size:12px;font-weight:600;color:var(--color-text-info)" id="filter-count">0 件工單</span>
-        <button class="filter-btn" id="btn-export-excel" style="background:var(--color-background-success); color:var(--color-text-success); border-color:var(--color-border-success); font-weight:600;">📊 匯出為 Excel</button>
+  <!-- 📅 交商日期區間進度追蹤 & 逾期預警矩陣 -->
+  <div class="card" id="schedule-tracker-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <p class="card-title">📅 交商進度追蹤看板（交商日期區間統計 ＋ 逾期預警與責任進度）</p>
+        <div class="sched-tabs">
+          <button type="button" class="sched-tab-btn active" id="tab-sched-trend" data-view="trend">📊 交商進度堆疊圖</button>
+          <button type="button" class="sched-tab-btn" id="tab-sched-matrix" data-view="matrix">🎯 逾期預警與責任進度</button>
+        </div>
+      </div>
+      <button type="button" class="filter-btn" id="btn-toggle-schedule">📊 隱藏看板</button>
+    </div>
+
+    <div id="schedule-tracker-body">
+      <div class="sched-controls">
+        <div class="sched-date-group">
+          <span style="font-weight:600;color:var(--color-text-primary);">交商日期區間：</span>
+          <input type="date" id="sched-date-start" class="sched-date-input" title="交商日期起">
+          <span>～</span>
+          <input type="date" id="sched-date-end" class="sched-date-input" title="交商日期迄">
+          <div style="display:inline-flex;gap:4px;flex-wrap:wrap;">
+            <button type="button" class="filter-btn active" data-preset="all">全部期間</button>
+            <button type="button" class="filter-btn" data-preset="7d">近 7 天</button>
+            <button type="button" class="filter-btn" data-preset="30d">近 30 天</button>
+            <button type="button" class="filter-btn" data-preset="90d">近 90 天</button>
+            <button type="button" class="filter-btn" data-preset="this_month">本月</button>
+            <button type="button" class="filter-btn" data-preset="last_month">上月</button>
+            <button type="button" class="filter-btn" data-preset="this_year">今年</button>
+          </div>
+        </div>
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--color-text-primary);cursor:pointer;user-select:none;">
+          <input type="checkbox" id="chk-sync-date-table" checked style="width:15px;height:15px;cursor:pointer;">
+          <span>同步篩選下方工單明細表</span>
+        </label>
+      </div>
+
+      <div class="sched-summary-strip" id="sched-summary-strip">
+        <span class="sched-kpi-pill">區間交商件數 <b id="sk-total">0</b> 件</span>
+        <span class="sched-kpi-pill">🟢 已完工 <b id="sk-completed" style="color:#1D9E75">0</b> 件 (<span id="sk-rate">0%</span>)</span>
+        <span class="sched-kpi-pill">🔴 逾期 <b id="sk-overdue" style="color:#D85A30">0</b> 件</span>
+        <span class="sched-kpi-pill">🟠 擇日續工 <b id="sk-delayed" style="color:#BA7517">0</b> 件</span>
+        <span class="sched-kpi-pill">⚪ 施工中/未回報 <b id="sk-pending">0</b> 件</span>
+        <span class="sched-kpi-pill">累計積點 <b id="sk-points">0</b> 點</span>
+      </div>
+
+      <!-- 視圖一：交商進度堆疊長條圖 -->
+      <div id="sched-view-trend">
+        <div class="sched-subbar">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span>統計分類：</span>
+            <select id="sched-granularity" class="page-size-select">
+              <option value="auto" selected>時間：自動（依區間長度）</option>
+              <option value="day">時間：按日</option>
+              <option value="week">時間：按週</option>
+              <option value="month">時間：按月</option>
+              <option value="bureau2">局別：交換局前兩碼</option>
+            </select>
+            <span id="sched-trend-hint" style="font-size:11px;color:var(--color-text-tertiary);">💡 點擊任一根長條可直接聚焦該時段工單</span>
+          </div>
+          <div class="legend-row" style="margin-bottom:0;">
+            <span><span class="legend-sq" style="background:#1D9E75"></span>已完工</span>
+            <span><span class="legend-sq" style="background:#D85A30"></span>逾期</span>
+            <span><span class="legend-sq" style="background:#BA7517"></span>擇日續工</span>
+            <span><span class="legend-sq" style="background:#888780"></span>施工中/未回報</span>
+            <span><span class="legend-sq" style="background:#378ADD;border-radius:50%;"></span>完工率 %</span>
+          </div>
+        </div>
+        <div style="position:relative;width:100%;height:260px;">
+          <canvas id="scheduleTrendChart"></canvas>
+        </div>
+      </div>
+
+      <!-- 視圖二：逾期預警分級 ＋ 責任進度矩陣 -->
+      <div id="sched-view-matrix" class="hide-board-engine">
+        <div class="sched-subbar" style="margin-bottom:8px;">
+          <span style="font-weight:600;color:var(--color-text-primary);">⚡ 未完工案件「預完日緊急度」分級（點擊卡片直接篩選下方明細）：</span>
+          <span id="urgency-active-hint" style="font-size:11px;color:var(--color-text-tertiary);"></span>
+        </div>
+        <div id="urgency-grid" class="urgency-grid"></div>
+
+        <div class="sched-subbar" style="margin-top:4px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-weight:600;color:var(--color-text-primary);">📋 區間進度達成率排行：</span>
+            <select id="matrix-group-select" class="page-size-select">
+              <option value="designer" selected>依設計員</option>
+              <option value="bureau2">依交換局前兩碼</option>
+              <option value="bureau">依完整交換局名</option>
+              <option value="budget">依預算動支別</option>
+              <option value="purpose">依用途別</option>
+            </select>
+            <select id="matrix-sort-select" class="page-size-select">
+              <option value="overdue" selected>依逾期件數多優先</option>
+              <option value="uncompleted">依未完工數多優先</option>
+              <option value="rate_asc">依完工率低優先</option>
+              <option value="total">依總交商件數多優先</option>
+            </select>
+          </div>
+          <span style="font-size:11px;color:var(--color-text-tertiary);">💡 點擊任一列即可聯動篩選下方工單明細</span>
+        </div>
+        <div id="progress-matrix-container" class="progress-matrix-wrap"></div>
       </div>
     </div>
-    
-    <div class="filter-section-title">🔍 智慧手動輸入篩選器：</div>
-    <input type="text" id="txt-search" class="search-input-box" placeholder="輸入工程編號、流水號、地點、路權編號、廠商... (可輸入「未上傳」、「有備註」、「有路權」)">
+  </div>
 
-    <div class="filter-section-title">🏗️ 工程編號篩選 (支援複選)：</div>
-    <div class="filter-row" id="filter-engno-toggle-btns"></div>
-
-    <div class="filter-section-title">📂 預算動支別篩選 (支援複選)：</div>
-    <div class="filter-row" id="filter-budget-btns"></div>
-
-    <div class="filter-section-title">🏷️ 用途別篩選 (支援複選)：</div>
-    <div class="filter-row" id="filter-purpose-btns"></div>
-
-    <div class="filter-section-title">👤 設計員篩選 (支援複選)：</div>
-    <div class="filter-row" id="filter-designer-toggle-btns"></div>
-
-    <div class="filter-section-title">🚦 完工狀態篩選 (支援複選多選)：</div>
-    <div class="filter-row" id="filter-status-btns">
-      <button class="filter-btn active" data-status="all" id="btn-status-all">全部狀態</button>
-      <button class="filter-btn" data-status="completed">已完工</button>
-      <button class="filter-btn" data-status="overdue">⚠️ 逾期</button>
-      <button class="filter-btn" data-status="delayed">擇日續工</button>
-      <button class="filter-btn" data-status="pending">施工/未回報</button>
-      <button class="filter-btn" data-status="drawing_uploaded">圖已上傳</button>
-      <button class="filter-btn" data-status="drawing_not_uploaded">❌圖未上傳</button>
-      <button class="filter-btn" data-status="has_road">🛣️ 有路權編號</button>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <p class="card-title" style="margin:0">工單明細與動態多維篩選控制台</p>
+        <span style="font-size:12px;font-weight:600;color:var(--color-text-info);background:var(--color-background-info);padding:2px 9px;border-radius:99px;" id="filter-count">0 件工單</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="filter-btn" id="btn-toggle-filters">🎛️ 收合篩選條件</button>
+        <button type="button" class="filter-btn" id="btn-toggle-col-chooser">📋 顯示欄位設定</button>
+        <button type="button" class="filter-btn" id="btn-reset-all-filters" style="display:none;color:var(--color-text-danger);border-color:var(--color-border-danger);font-weight:600;">🔄 重置全部篩選</button>
+        <button type="button" class="filter-btn" id="btn-export-excel" style="background:var(--color-background-success); color:var(--color-text-success); border-color:var(--color-border-success); font-weight:600;">📊 匯出為 Excel</button>
+      </div>
     </div>
 
-    <div class="filter-section-title" style="color:var(--color-text-info)">📋 欄位顯示：</div>
-    <div class="filter-row" id="filter-column-chooser-btns">
-      <button class="filter-btn active" data-col="0" onclick="toggleColumn(0)">工程編號</button>
-      <button class="filter-btn active" data-col="1" onclick="toggleColumn(1)">工作單流水號</button>
-      <button class="filter-btn active" data-col="2" onclick="toggleColumn(2)">設計員</button>
-      <button class="filter-btn active" data-col="3" onclick="toggleColumn(3)">設計圖上傳</button>
-      <button class="filter-btn active" data-col="4" onclick="toggleColumn(4)">交商日期</button>
-      <button class="filter-btn active" data-col="5" onclick="toggleColumn(5)">預完日期</button>
-      <button class="filter-btn active" data-col="6" onclick="toggleColumn(6)">預算動支別</button>
-      <button class="filter-btn active" data-col="7" onclick="toggleColumn(7)">用途別</button>
-      <button class="filter-btn active" data-col="8" onclick="toggleColumn(8)">交商積點</button>
-      <button class="filter-btn active" data-col="9" onclick="toggleColumn(9)">完工狀態</button>
-      <button class="filter-btn active" data-col="10" onclick="toggleColumn(10)">土木ok</button>
-      <button class="filter-btn active" data-col="11" onclick="toggleColumn(11)">RD1備註(路權)</button>
-      <button class="filter-btn active" data-col="12" onclick="toggleColumn(12)">交換局名</button>
-      <button class="filter-btn active" data-col="13" onclick="toggleColumn(13)">手動備註</button>
-      <button class="filter-btn active" data-col="14" onclick="toggleColumn(14)">施工地點</button>
-      <button class="filter-btn active" data-col="15" onclick="toggleColumn(15)">PCD施工備註</button>
+    <div id="active-filters-bar" class="active-filters-bar"></div>
+    
+    <div class="search-bar-row">
+      <div class="search-wrap">
+        <input type="text" id="txt-search" class="search-input-box" placeholder="搜尋工程編號、流水號、地點、路權編號、廠商... (按 / 快速聚焦)">
+        <button type="button" id="btn-clear-search" class="search-clear-btn" title="清除搜尋 (Esc)">✕</button>
+      </div>
+      <div class="quick-search-pills">
+        <span>快捷關鍵字：</span>
+        <button type="button" class="quick-pill" data-kw="未上傳">未上傳</button>
+        <button type="button" class="quick-pill" data-kw="有備註">有備註</button>
+        <button type="button" class="quick-pill" data-kw="有路權">有路權</button>
+      </div>
+    </div>
+
+    <div id="advanced-filters-panel">
+      <div class="filter-section-title">🏗️ 工程編號篩選 (支援複選)：</div>
+      <div class="filter-row" id="filter-engno-toggle-btns"></div>
+
+      <div class="filter-section-title">📂 預算動支別篩選 (支援複選)：</div>
+      <div class="filter-row" id="filter-budget-btns"></div>
+
+      <div class="filter-section-title">🏷️ 用途別篩選 (支援複選)：</div>
+      <div class="filter-row" id="filter-purpose-btns"></div>
+
+      <div class="filter-section-title">👤 設計員篩選 (支援複選)：</div>
+      <div class="filter-row" id="filter-designer-toggle-btns"></div>
+
+      <div class="filter-section-title">🚦 完工狀態篩選 (支援複選多選)：</div>
+      <div class="filter-row" id="filter-status-btns">
+        <button class="filter-btn active" data-status="all" id="btn-status-all">全部狀態</button>
+        <button class="filter-btn" data-status="completed">已完工</button>
+        <button class="filter-btn" data-status="overdue">⚠️ 逾期</button>
+        <button class="filter-btn" data-status="delayed">擇日續工</button>
+        <button class="filter-btn" data-status="pending">施工/未回報</button>
+        <button class="filter-btn" data-status="drawing_uploaded">圖已上傳</button>
+        <button class="filter-btn" data-status="drawing_not_uploaded">❌圖未上傳</button>
+        <button class="filter-btn" data-status="has_road">🛣️ 有路權編號</button>
+      </div>
+    </div>
+
+    <div id="col-chooser-panel" class="hide-board-engine" style="padding:10px 12px;margin-bottom:10px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);">
+      <div class="filter-section-title" style="color:var(--color-text-info);margin-top:0;justify-content:space-between;">
+        <span>📋 點擊切換表格顯示欄位（會自動記住偏好）：</span>
+        <button type="button" class="filter-btn" id="btn-show-all-cols" style="font-size:11px;">全部顯示</button>
+      </div>
+      <div class="filter-row" id="filter-column-chooser-btns" style="margin-bottom:0;">
+        <button class="filter-btn active" data-col="0" onclick="toggleColumn(0, this)">工程編號</button>
+        <button class="filter-btn active" data-col="1" onclick="toggleColumn(1, this)">工作單流水號</button>
+        <button class="filter-btn active" data-col="2" onclick="toggleColumn(2, this)">設計員</button>
+        <button class="filter-btn active" data-col="3" onclick="toggleColumn(3, this)">設計圖上傳</button>
+        <button class="filter-btn active" data-col="4" onclick="toggleColumn(4, this)">交商日期</button>
+        <button class="filter-btn active" data-col="5" onclick="toggleColumn(5, this)">預完日期</button>
+        <button class="filter-btn active" data-col="6" onclick="toggleColumn(6, this)">預算動支別</button>
+        <button class="filter-btn active" data-col="7" onclick="toggleColumn(7, this)">用途別</button>
+        <button class="filter-btn active" data-col="8" onclick="toggleColumn(8, this)">交商積點</button>
+        <button class="filter-btn active" data-col="9" onclick="toggleColumn(9, this)">完工狀態</button>
+        <button class="filter-btn active" data-col="10" onclick="toggleColumn(10, this)">土木ok</button>
+        <button class="filter-btn active" data-col="11" onclick="toggleColumn(11, this)">RD1備註(路權)</button>
+        <button class="filter-btn active" data-col="12" onclick="toggleColumn(12, this)">交換局名</button>
+        <button class="filter-btn active" data-col="13" onclick="toggleColumn(13, this)">手動備註</button>
+        <button class="filter-btn active" data-col="14" onclick="toggleColumn(14, this)">施工地點</button>
+        <button class="filter-btn active" data-col="15" onclick="toggleColumn(15, this)">PCD施工備註</button>
+      </div>
     </div>
 
     <div class="table-container">
@@ -446,7 +1161,11 @@
         <tbody id="detail-tbody"></tbody>
       </table>
     </div>
+    <div id="pagination-bar" class="pagination-bar"></div>
   </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  <button type="button" id="btn-back-to-top" class="back-to-top" title="回到頂部">↑</button>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -506,14 +1225,122 @@
     let selectedDesigners = new Set(); 
     let selectedStatuses = new Set();  
     let selectedBureaus = new Set();   
+    let selectedBureauPrefixes = new Set();
     let textSearchQuery = ""; 
+
+    function getBureauPrefix2(bureau) {
+      if (!bureau) return '未知';
+      const cleaned = String(bureau).replace(/^雲林/, '').trim();
+      if (!cleaned) return '未知';
+      return cleaned.substring(0, 2);
+    }
     
     // 欄位寬度對照表，對應 16 個欄位
     let hiddenColumns = new Set();
     const columnWidths = [110, 100, 75, 120, 85, 85, 150, 120, 75, 130, 90, 160, 110, 210, 200, 200];
+    const COL_NAMES = ["工程編號", "工作單流水號", "設計員", "設計圖上傳", "交商日期", "預完日期", "預算動支別", "用途別", "交商積點", "完工狀態", "土木ok", "RD1備註(路權)", "交換局名", "手動備註", "施工地點", "PCD施工備註"];
+    const STATUS_LABELS = {
+      completed: '已完工',
+      overdue: '⚠️ 逾期',
+      delayed: '擇日續工',
+      pending: '施工/未回報',
+      drawing_uploaded: '圖已上傳',
+      drawing_not_uploaded: '❌圖未上傳',
+      has_road: '🛣️ 有路權編號'
+    };
+
+    let currentPage = 1;
+    let pageSize = parseInt(localStorage.getItem('cht_pageSize') || '60', 10);
+    if (isNaN(pageSize) || pageSize < 0) pageSize = 60;
+    let isControlListenersBound = false;
 
     let statusChartInstance = null;
     let pointsChartInstance = null;
+    let scheduleTrendChartInstance = null;
+
+    // 📅 交商進度追蹤 & 逾期預警矩陣狀態
+    let schedDateStart = '';
+    let schedDateEnd = '';
+    let schedSyncTable = true;
+    let schedActiveView = 'trend';
+    let schedGranularity = 'auto';
+    let matrixGroupBy = 'designer';
+    let matrixSortBy = 'overdue';
+    let selectedUrgency = ''; // '' | 'over30' | 'over8_30' | 'over1_7' | 'due7' | 'safe' | 'no_date'
+    let schedBucketsMeta = [];
+    const URGENCY_DEFS = [
+      { key: 'over30', label: '嚴重逾期 (>30天)', color: '#A32D2D' },
+      { key: 'over8_30', label: '逾期 8–30 天', color: '#D85A30' },
+      { key: 'over1_7', label: '剛逾期 1–7 天', color: '#BA7517' },
+      { key: 'due7', label: '7天內即將到期', color: '#378ADD' },
+      { key: 'safe', label: '距預完 8 天以上', color: '#1D9E75' },
+      { key: 'no_date', label: '未填預完日', color: '#888780' }
+    ];
+
+    function toIsoDateStr(d) {
+      if (!d || isNaN(d.getTime())) return '';
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function parseIsoLocalDate(str) {
+      if (!str) return null;
+      const m = String(str).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return null;
+      return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+    }
+
+    function showToast(msg, type = 'info', duration = 2600) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, duration);
+    }
+
+    function applySavedTheme() {
+      const saved = localStorage.getItem('cht_theme');
+      if (saved === 'light' || saved === 'dark') {
+        document.documentElement.setAttribute('data-theme', saved);
+      }
+      const btn = document.getElementById('btn-toggle-theme');
+      if (btn) {
+        const cur = document.documentElement.getAttribute('data-theme');
+        btn.textContent = cur === 'dark' ? '☀️ 淺色模式' : (cur === 'light' ? '🌙 深色模式' : '🌓 切換主題');
+      }
+    }
+
+    function applySavedColumnPrefs() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('cht_hiddenCols') || '[]');
+        if (Array.isArray(saved)) {
+          hiddenColumns = new Set(saved.filter(n => Number.isInteger(n) && n >= 0 && n < columnWidths.length));
+        }
+      } catch (_) {}
+      const ths = document.querySelectorAll('#detail-table thead tr:first-child th');
+      const fcells = document.querySelectorAll('#col-filter-row td');
+      const btns = document.querySelectorAll('#filter-column-chooser-btns .filter-btn');
+      for (let i = 0; i < columnWidths.length; i++) {
+        const isHidden = hiddenColumns.has(i);
+        if (ths[i]) ths[i].style.display = isHidden ? 'none' : '';
+        if (fcells[i]) fcells[i].style.display = isHidden ? 'none' : '';
+        if (btns[i]) btns[i].classList.toggle('active', !isHidden);
+      }
+      updateTableTotalWidth();
+    }
+
+    function updateTableTotalWidth() {
+      const totalWidth = columnWidths.reduce((sum, width, i) => sum + (hiddenColumns.has(i) ? 0 : width), 0);
+      const tbl = document.getElementById('detail-table');
+      if (tbl) {
+        tbl.style.width = Math.max(totalWidth, 400) + 'px';
+        tbl.style.minWidth = Math.max(totalWidth, 400) + 'px';
+      }
+    }
 
     // 🔒 HTML 逸出工具：避免試算表儲存格內容（或使用者輸入的備註）中若含有 <, >, ", ' 等字元
     // 被當成 HTML/屬性解析，造成內容跑版甚至 XSS（例如備註欄位被輸入 "><script>...）。
@@ -837,12 +1664,21 @@
           let pts = parseFloat(getCell(idxPoints).replace(/,/g, ''));
           if (isNaN(pts)) pts = 0;
 
+          const handoverStr = getCell(idxHandover) || '---';
+          const estCompleteStr = getCell(idxEstComplete) || '---';
+          const hDate = parseTaiwanDate(handoverStr);
+          const eDate = parseTaiwanDate(estCompleteStr);
+          if (hDate) hDate.setHours(0, 0, 0, 0);
+          if (eDate) eDate.setHours(0, 0, 0, 0);
+
           return {
             engNo: getCell(idxEngNo),
             id: getCell(idxId),
             designer: getCell(idxDesigner) || '未指定',
-            handover: getCell(idxHandover) || '---',       
-            estComplete: getCell(idxEstComplete) || '---', 
+            handover: handoverStr,
+            estComplete: estCompleteStr,
+            handoverDate: hDate,
+            estCompleteDate: eDate,
             budget: getCell(idxBudget) || '未歸類',
             purpose: getCell(idxPurpose) || '未歸類',
             points: pts,
@@ -857,32 +1693,39 @@
           };
         });
 
-        document.getElementById('loading-indicator').style.display = 'none';
+        const li = document.getElementById('loading-indicator');
+        if (li) li.style.display = 'none';
+        const nowStr = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+        const updEl = document.getElementById('last-updated-label');
+        if (updEl) updEl.textContent = `最後更新：${nowStr}`;
         calculateAndRenderDashboard();
       } catch (error) {
-        document.getElementById('loading-indicator').innerHTML = `❌ <b>雲端連線失敗</b>：${error.message}`;
+        const li = document.getElementById('loading-indicator');
+        if (li) {
+          li.style.display = 'inline-flex';
+          li.innerHTML = `❌ <b>雲端連線失敗</b>：${escapeHtml(error.message)} <button type="button" class="filter-btn" style="margin-left:8px;" onclick="refreshCloudData()">重試</button>`;
+        }
+        showToast('資料載入失敗：' + error.message, 'error', 4000);
       }
+    }
+
+    async function refreshCloudData() {
+      const btn = document.getElementById('btn-refresh-data');
+      const li = document.getElementById('loading-indicator');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ 更新中...'; }
+      if (li) {
+        li.style.display = 'inline-flex';
+        li.innerHTML = `<span class="spinner"></span><span>正在重新抓取最新雲端資料...</span>`;
+      }
+      await fetchCloudSheetsData();
+      if (btn) { btn.disabled = false; btn.textContent = '🔄 重新整理'; }
+      showToast('已更新最新工單與路權資料', 'success');
     }
 
     function calculateAndRenderDashboard() {
       setupFilterControlLogic();
-      renderTable();
 
       try {
-        const totalJobs = globalData.length;
-        const totalPoints = globalData.reduce((acc, curr) => acc + (curr.points || 0), 0);
-        const completedJobs = globalData.filter(d => (d.status || '').includes('1.已完工')).length;
-        const delayedJobs = globalData.filter(d => (d.status || '').includes('3.未完工擇日')).length;
-        const pendingJobs = totalJobs - completedJobs - delayedJobs;
-        const completedRate = totalJobs > 0 ? ((completedJobs / totalJobs) * 100).toFixed(1) : 0;
-
-        document.getElementById('m-total-jobs').innerText = totalJobs.toLocaleString();
-        document.getElementById('m-total-points').innerText = Math.round(totalPoints).toLocaleString();
-        document.getElementById('m-completed-jobs').innerText = completedJobs.toLocaleString();
-        document.getElementById('m-completed-rate').innerText = `完成率 ${completedRate}%`;
-        document.getElementById('m-delayed-jobs').innerText = delayedJobs.toLocaleString();
-        document.getElementById('m-pending-jobs').innerText = pendingJobs.toLocaleString();
-
         const engNoMap = {}; globalData.forEach(d => { if (d.engNo) { if (!engNoMap[d.engNo]) engNoMap[d.engNo] = 0; engNoMap[d.engNo]++; } });
         const engNoSorted = Object.entries(engNoMap).sort((a, b) => b[1] - a[1]);
 
@@ -941,8 +1784,13 @@
         desBarsEl.innerHTML = desSorted.map(([name, info], idx) => {
           const pct = (info.count / maxDesCount) * 100;
           const safeName = escapeHtml(name);
-          return `<div class="bar-row" style="background:var(--color-background-secondary); padding: 6px 10px; border-radius:6px; border:0.5px solid var(--color-border-tertiary); width:100%;"><span class="bar-label" style="width:65px; min-width:65px; font-weight:600" title="${safeName}">${safeName}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${palette[idx % palette.length]}"></div></div><span class="bar-count" style="width:50px">${info.count} 件</span><span style="font-size:11px;color:var(--color-text-tertiary);width:75px;text-align:right;font-family:monospace">${Math.round(info.points).toLocaleString()} 點</span></div>`;
+          return `<div class="bar-row" data-designer="${safeName}" style="background:var(--color-background-secondary); padding: 6px 10px; border-radius:6px; border:0.5px solid var(--color-border-tertiary); width:100%;"><span class="bar-label" style="width:65px; min-width:65px; font-weight:600" title="${safeName}">${safeName}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${palette[idx % palette.length]}"></div></div><span class="bar-count" style="width:50px">${info.count} 件</span><span style="font-size:11px;color:var(--color-text-tertiary);width:75px;text-align:right;font-family:monospace">${Math.round(info.points).toLocaleString()} 點</span></div>`;
         }).join('');
+
+        const totalJobs = globalData.length;
+        const completedJobs = globalData.filter(d => (d.status || '').includes('1.已完工')).length;
+        const delayedJobs = globalData.filter(d => (d.status || '').includes('3.未完工擇日')).length;
+        const pendingJobs = totalJobs - completedJobs - delayedJobs;
 
         if (statusChartInstance) statusChartInstance.destroy();
         statusChartInstance = new Chart(document.getElementById('statusChart'), {
@@ -989,7 +1837,119 @@
       }
     }
 
+    function resetAllFilters() {
+      selectedEngNos.clear();
+      selectedBudgets.clear();
+      selectedPurposes.clear();
+      selectedDesigners.clear();
+      selectedStatuses.clear();
+      selectedBureaus.clear();
+      selectedBureauPrefixes.clear();
+      textSearchQuery = '';
+      const searchEl = document.getElementById('txt-search');
+      if (searchEl) searchEl.value = '';
+      const clearBtn = document.getElementById('btn-clear-search');
+      if (clearBtn) clearBtn.style.display = 'none';
+      colFilters = {};
+      colSort = { idx: -1, dir: 0 };
+      schedDateStart = '';
+      schedDateEnd = '';
+      selectedUrgency = '';
+      const ds = document.getElementById('sched-date-start'); if (ds) ds.value = '';
+      const de = document.getElementById('sched-date-end'); if (de) de.value = '';
+      document.querySelectorAll('#schedule-tracker-card [data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === 'all'));
+      const fr = document.getElementById('col-filter-row');
+      if (fr) {
+        fr.querySelectorAll('input').forEach(i => i.value = '');
+        fr.querySelectorAll('select').forEach(s => s.value = '');
+      }
+      currentPage = 1;
+      renderTable();
+      showToast('已重置所有篩選與排序條件', 'info', 1800);
+    }
+
     function setupFilterControlLogic() {
+      if (isControlListenersBound) return;
+      isControlListenersBound = true;
+
+      // 頂部工具列：重新整理、收合全部圖表、深淺主題切換
+      document.getElementById('btn-refresh-data')?.addEventListener('click', refreshCloudData);
+
+      const chartsWrapper = document.getElementById('charts-dashboard-wrapper');
+      const btnAllCharts = document.getElementById('btn-toggle-all-charts');
+      const savedChartsState = localStorage.getItem('cht_chartsCollapsed');
+      const shouldCollapseCharts = savedChartsState === null ? true : savedChartsState === '1';
+      if (chartsWrapper && btnAllCharts) {
+        chartsWrapper.classList.toggle('hide-board-engine', shouldCollapseCharts);
+        btnAllCharts.textContent = shouldCollapseCharts ? '📈 展開圖表' : '📉 收合圖表';
+      }
+      btnAllCharts?.addEventListener('click', () => {
+        if (!chartsWrapper) return;
+        const hidden = chartsWrapper.classList.toggle('hide-board-engine');
+        btnAllCharts.textContent = hidden ? '📈 展開圖表' : '📉 收合圖表';
+        localStorage.setItem('cht_chartsCollapsed', hidden ? '1' : '0');
+      });
+
+      document.getElementById('btn-toggle-theme')?.addEventListener('click', () => {
+        const cur = document.documentElement.getAttribute('data-theme');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const next = cur ? (cur === 'dark' ? 'light' : 'dark') : (prefersDark ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('cht_theme', next);
+        applySavedTheme();
+      });
+
+      // KPI 指標卡點擊快速篩選
+      document.querySelectorAll('.metric[data-kpi-status]').forEach(card => {
+        card.addEventListener('click', () => {
+          const st = card.dataset.kpiStatus;
+          if (st === 'all') {
+            ['completed', 'overdue', 'delayed', 'pending'].forEach(k => selectedStatuses.delete(k));
+          } else if (selectedStatuses.has(st) && selectedStatuses.size === 1) {
+            selectedStatuses.delete(st);
+          } else {
+            ['completed', 'overdue', 'delayed', 'pending'].forEach(k => selectedStatuses.delete(k));
+            selectedStatuses.add(st);
+          }
+          currentPage = 1;
+          renderTable();
+        });
+      });
+
+      // 篩選面板收合 & 欄位顯示抽屜 & 重置全部
+      const advPanel = document.getElementById('advanced-filters-panel');
+      const btnToggleFilters = document.getElementById('btn-toggle-filters');
+      if (localStorage.getItem('cht_filtersCollapsed') === '1' && advPanel && btnToggleFilters) {
+        advPanel.classList.add('hide-board-engine');
+        btnToggleFilters.textContent = '🎛️ 展開篩選條件';
+        btnToggleFilters.classList.add('active');
+      }
+      btnToggleFilters?.addEventListener('click', () => {
+        if (!advPanel) return;
+        const hidden = advPanel.classList.toggle('hide-board-engine');
+        btnToggleFilters.textContent = hidden ? '🎛️ 展開篩選條件' : '🎛️ 收合篩選條件';
+        btnToggleFilters.classList.toggle('active', hidden);
+        localStorage.setItem('cht_filtersCollapsed', hidden ? '1' : '0');
+      });
+
+      const colPanel = document.getElementById('col-chooser-panel');
+      const btnToggleCol = document.getElementById('btn-toggle-col-chooser');
+      btnToggleCol?.addEventListener('click', () => {
+        if (!colPanel) return;
+        const hidden = colPanel.classList.toggle('hide-board-engine');
+        btnToggleCol.classList.toggle('active', !hidden);
+      });
+
+      document.getElementById('btn-show-all-cols')?.addEventListener('click', () => {
+        hiddenColumns.clear();
+        localStorage.setItem('cht_hiddenCols', '[]');
+        applySavedColumnPrefs();
+        renderTable();
+        showToast('已恢復顯示所有欄位', 'info', 1600);
+      });
+
+      document.getElementById('btn-reset-all-filters')?.addEventListener('click', resetAllFilters);
+
       // 🚀 綁定到 Excel 匯出模組
       document.getElementById('btn-export-excel').addEventListener('click', exportFilteredTableToExcel);
 
@@ -1028,31 +1988,69 @@
         const row = e.target.closest('.bar-row'); if (!row) return;
         const target = row.dataset.budget;
         if (selectedBudgets.has(target)) selectedBudgets.delete(target); else selectedBudgets.add(target);
+        currentPage = 1;
         renderTable();
       });
       document.getElementById('purpose-bars').addEventListener('click', e => {
         const row = e.target.closest('.bar-row'); if (!row) return;
         const target = row.dataset.purpose;
         if (selectedPurposes.has(target)) selectedPurposes.delete(target); else selectedPurposes.add(target);
+        currentPage = 1;
         renderTable();
       });
       document.getElementById('bureau-bars').addEventListener('click', e => {
         const row = e.target.closest('.bar-row'); if (!row) return;
         const target = row.dataset.bureau;
         if (selectedBureaus.has(target)) selectedBureaus.delete(target); else selectedBureaus.add(target);
+        currentPage = 1;
         renderTable(); 
       });
+      document.getElementById('designer-bars').addEventListener('click', e => {
+        const row = e.target.closest('.bar-row'); if (!row || !row.dataset.designer) return;
+        const target = row.dataset.designer;
+        if (selectedDesigners.has(target)) selectedDesigners.delete(target); else selectedDesigners.add(target);
+        currentPage = 1;
+        renderTable();
+      });
 
-      document.getElementById('txt-search').addEventListener('input', debounce(e => {
+      const searchEl = document.getElementById('txt-search');
+      const clearSearchBtn = document.getElementById('btn-clear-search');
+      const syncClearBtn = () => {
+        if (clearSearchBtn && searchEl) clearSearchBtn.style.display = searchEl.value ? 'flex' : 'none';
+      };
+      searchEl.addEventListener('input', e => {
+        syncClearBtn();
+      });
+      searchEl.addEventListener('input', debounce(e => {
         textSearchQuery = e.target.value.toLowerCase().trim();
+        currentPage = 1;
         renderTable();
       }, 200));
+      clearSearchBtn?.addEventListener('click', () => {
+        searchEl.value = '';
+        textSearchQuery = '';
+        syncClearBtn();
+        currentPage = 1;
+        renderTable();
+        searchEl.focus();
+      });
+      document.querySelectorAll('.quick-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          const kw = pill.dataset.kw || '';
+          searchEl.value = kw;
+          textSearchQuery = kw.toLowerCase();
+          syncClearBtn();
+          currentPage = 1;
+          renderTable();
+        });
+      });
 
       document.getElementById('filter-engno-toggle-btns').addEventListener('click', e => {
         const btn = e.target.closest('.filter-btn'); if (!btn) return;
         const target = btn.dataset.engno;
         if (target === 'all') selectedEngNos.clear();
         else { if (selectedEngNos.has(target)) selectedEngNos.delete(target); else selectedEngNos.add(target); }
+        currentPage = 1;
         renderTable();
       });
       document.getElementById('filter-budget-btns').addEventListener('click', e => {
@@ -1060,6 +2058,7 @@
         const target = btn.dataset.budget;
         if (target === 'all') selectedBudgets.clear();
         else { if (selectedBudgets.has(target)) selectedBudgets.delete(target); else selectedBudgets.add(target); }
+        currentPage = 1;
         renderTable();
       });
       document.getElementById('filter-purpose-btns').addEventListener('click', e => {
@@ -1067,6 +2066,7 @@
         const target = btn.dataset.purpose;
         if (target === 'all') selectedPurposes.clear();
         else { if (selectedPurposes.has(target)) selectedPurposes.delete(target); else selectedPurposes.add(target); }
+        currentPage = 1;
         renderTable();
       });
       document.getElementById('filter-designer-toggle-btns').addEventListener('click', e => {
@@ -1074,6 +2074,7 @@
         const target = btn.dataset.designer;
         if (target === 'all') selectedDesigners.clear();
         else { if (selectedDesigners.has(target)) selectedDesigners.delete(target); else selectedDesigners.add(target); }
+        currentPage = 1;
         renderTable();
       });
       document.getElementById('filter-status-btns').addEventListener('click', e => {
@@ -1081,12 +2082,125 @@
         const target = btn.dataset.status;
         if (target === 'all') selectedStatuses.clear();
         else { if (selectedStatuses.has(target)) selectedStatuses.delete(target); else selectedStatuses.add(target); }
+        currentPage = 1;
         renderTable();
+      });
+
+      // 鍵盤快捷鍵：按 / 聚焦搜尋，按 Esc 清除或離開搜尋
+      document.addEventListener('keydown', e => {
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+        if (e.key === '/' && tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+          e.preventDefault();
+          searchEl?.focus();
+          searchEl?.select();
+        } else if (e.key === 'Escape' && document.activeElement === searchEl) {
+          if (searchEl.value) {
+            searchEl.value = '';
+            textSearchQuery = '';
+            syncClearBtn();
+            currentPage = 1;
+            renderTable();
+          } else {
+            searchEl.blur();
+          }
+        }
+      });
+
+      // 回到頂部按鈕
+      const backBtn = document.getElementById('btn-back-to-top');
+      window.addEventListener('scroll', () => {
+        if (backBtn) backBtn.classList.toggle('show', window.scrollY > 360);
+      }, { passive: true });
+      backBtn?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+      // 📅 交商進度追蹤 & 逾期預警矩陣控制項
+      document.getElementById('btn-toggle-schedule')?.addEventListener('click', e => {
+        const el = document.getElementById('schedule-tracker-body'); const btn = e.target;
+        if (!el) return;
+        const hidden = el.classList.toggle('hide-board-engine');
+        btn.textContent = hidden ? '📊 顯示看板' : '📊 隱藏看板';
+        btn.classList.toggle('active', hidden);
+      });
+
+      document.querySelectorAll('#schedule-tracker-card .sched-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          schedActiveView = btn.dataset.view || 'trend';
+          document.querySelectorAll('#schedule-tracker-card .sched-tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+          document.getElementById('sched-view-trend')?.classList.toggle('hide-board-engine', schedActiveView !== 'trend');
+          document.getElementById('sched-view-matrix')?.classList.toggle('hide-board-engine', schedActiveView !== 'matrix');
+          renderScheduleTracker();
+        });
+      });
+
+      const onDateRangeChanged = () => {
+        schedDateStart = document.getElementById('sched-date-start')?.value || '';
+        schedDateEnd = document.getElementById('sched-date-end')?.value || '';
+        document.querySelectorAll('#schedule-tracker-card [data-preset]').forEach(b => b.classList.toggle('active', !schedDateStart && !schedDateEnd && b.dataset.preset === 'all'));
+        currentPage = 1;
+        if (schedSyncTable) renderTable();
+        else renderScheduleTracker();
+      };
+      document.getElementById('sched-date-start')?.addEventListener('change', onDateRangeChanged);
+      document.getElementById('sched-date-end')?.addEventListener('change', onDateRangeChanged);
+
+      document.querySelectorAll('#schedule-tracker-card [data-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const preset = btn.dataset.preset;
+          const now = new Date(); now.setHours(0, 0, 0, 0);
+          let s = '', e = '';
+          if (preset === '7d') {
+            const d0 = new Date(now); d0.setDate(d0.getDate() - 6);
+            s = toIsoDateStr(d0); e = toIsoDateStr(now);
+          } else if (preset === '30d') {
+            const d0 = new Date(now); d0.setDate(d0.getDate() - 29);
+            s = toIsoDateStr(d0); e = toIsoDateStr(now);
+          } else if (preset === '90d') {
+            const d0 = new Date(now); d0.setDate(d0.getDate() - 89);
+            s = toIsoDateStr(d0); e = toIsoDateStr(now);
+          } else if (preset === 'this_month') {
+            s = toIsoDateStr(new Date(now.getFullYear(), now.getMonth(), 1));
+            e = toIsoDateStr(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+          } else if (preset === 'last_month') {
+            s = toIsoDateStr(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+            e = toIsoDateStr(new Date(now.getFullYear(), now.getMonth(), 0));
+          } else if (preset === 'this_year') {
+            s = toIsoDateStr(new Date(now.getFullYear(), 0, 1));
+            e = toIsoDateStr(new Date(now.getFullYear(), 11, 31));
+          }
+          schedDateStart = s; schedDateEnd = e;
+          const ds = document.getElementById('sched-date-start'); if (ds) ds.value = s;
+          const de = document.getElementById('sched-date-end'); if (de) de.value = e;
+          document.querySelectorAll('#schedule-tracker-card [data-preset]').forEach(b => b.classList.toggle('active', b === btn));
+          currentPage = 1;
+          if (schedSyncTable) renderTable();
+          else renderScheduleTracker();
+        });
+      });
+
+      document.getElementById('chk-sync-date-table')?.addEventListener('change', e => {
+        schedSyncTable = !!e.target.checked;
+        currentPage = 1;
+        renderTable();
+      });
+
+      document.getElementById('sched-granularity')?.addEventListener('change', e => {
+        schedGranularity = e.target.value || 'auto';
+        renderScheduleTracker();
+      });
+
+      document.getElementById('matrix-group-select')?.addEventListener('change', e => {
+        matrixGroupBy = e.target.value || 'designer';
+        renderScheduleTracker();
+      });
+
+      document.getElementById('matrix-sort-select')?.addEventListener('change', e => {
+        matrixSortBy = e.target.value || 'overdue';
+        renderScheduleTracker();
       });
     }
 
-    function toggleColumn(idx) {
-      const btn = event.currentTarget;
+    function toggleColumn(idx, btnEl) {
+      const btn = btnEl || document.querySelector(`#filter-column-chooser-btns .filter-btn[data-col="${idx}"]`);
       const ths = document.querySelectorAll('#detail-table thead tr:first-child th');
       const fcells = document.querySelectorAll('#col-filter-row td');
       if (fcells[idx]) fcells[idx].style.display = hiddenColumns.has(idx) ? '' : 'none';
@@ -1094,16 +2208,15 @@
       if (hiddenColumns.has(idx)) {
         hiddenColumns.delete(idx);
         if(ths[idx]) ths[idx].style.display = '';
-        btn.classList.add('active');
+        if(btn) btn.classList.add('active');
       } else {
         hiddenColumns.add(idx);
         if(ths[idx]) ths[idx].style.display = 'none';
-        btn.classList.remove('active');
+        if(btn) btn.classList.remove('active');
       }
       
-      let totalWidth = columnWidths.reduce((sum, width, i) => sum + (hiddenColumns.has(i) ? 0 : width), 0);
-      document.getElementById('detail-table').style.width = totalWidth + 'px';
-      
+      localStorage.setItem('cht_hiddenCols', JSON.stringify([...hiddenColumns]));
+      updateTableTotalWidth();
       renderTable();
     }
 
@@ -1111,21 +2224,30 @@
       return hiddenColumns.has(idx) ? 'display:none;' : '';
     }
 
+    function markNoteDirty(inputEl, btnId) {
+      if (!inputEl) return;
+      inputEl.classList.add('dirty');
+      const btn = document.getElementById(btnId);
+      if (btn) btn.classList.add('dirty-btn');
+    }
+
     async function saveManualNote(id) {
       const noteInput = document.getElementById(`note-${id}`);
       const saveBtn = document.getElementById(`save-btn-${id}`);
       if (!noteInput) return;
       const noteValue = noteInput.value.trim();
-      if (APPS_SCRIPT_URL.includes("xxxx")) { alert("請先在 HTML 原始碼中配置正確的 APPS_SCRIPT_URL！"); return; }
-      saveBtn.innerText = "⏳ 寫入"; saveBtn.disabled = true;
+      saveBtn.innerText = "⏳"; saveBtn.disabled = true;
       try {
         const resJson = await sbUpdateRow({ table: CONFIG.TABLE_WORK_ORDERS, key: '工作單流水號', id: id, col: '手動備註', val: noteValue });
         if (resJson.status === 'success') {
-          saveBtn.innerText = "✅ 成功"; saveBtn.style.background = "var(--color-border-success)";
+          saveBtn.innerText = "✅"; saveBtn.style.background = "var(--color-border-success)"; saveBtn.style.color = "#fff";
+          noteInput.classList.remove('dirty');
+          saveBtn.classList.remove('dirty-btn');
           const targetObj = globalData.find(d => d.id === id); if (targetObj) targetObj.manualNote = noteValue;
-          setTimeout(() => { saveBtn.innerText = "儲存"; saveBtn.style.background = "var(--color-background-info)"; saveBtn.disabled = false; }, 1200);
-        } else { alert("寫入失敗：" + resJson.message); saveBtn.innerText = "儲存"; saveBtn.disabled = false; }
-      } catch (err) { alert("網路連線失敗：" + err.message); saveBtn.innerText = "儲存"; saveBtn.disabled = false; }
+          showToast(`工單 ${id} 備註已儲存`, 'success', 1800);
+          setTimeout(() => { saveBtn.innerText = "儲存"; saveBtn.style.background = ""; saveBtn.style.color = ""; saveBtn.disabled = false; }, 1200);
+        } else { showToast("寫入失敗：" + resJson.message, 'error', 3500); saveBtn.innerText = "儲存"; saveBtn.disabled = false; }
+      } catch (err) { showToast("網路連線失敗：" + err.message, 'error', 3500); saveBtn.innerText = "儲存"; saveBtn.disabled = false; }
     }
 
     async function saveRoadManualNote(caseNo) {
@@ -1133,27 +2255,30 @@
       const saveBtn = document.getElementById(`road-save-btn-${caseNo}`);
       if (!noteInput) return;
       const noteValue = noteInput.value.trim();
-      saveBtn.innerText = "⏳ 寫入"; saveBtn.disabled = true;
+      saveBtn.innerText = "⏳"; saveBtn.disabled = true;
       try {
         const resJson = await sbUpdateRow({ table: CONFIG.TABLE_ROAD_MASTER, key: '案件編號', id: caseNo, col: '手動備註', val: noteValue });
         if (resJson.status === 'success') {
-          saveBtn.innerText = "✅ 成功"; saveBtn.style.background = "var(--color-border-success)";
+          saveBtn.innerText = "✅"; saveBtn.style.background = "var(--color-border-success)"; saveBtn.style.color = "#fff";
+          noteInput.classList.remove('dirty');
+          saveBtn.classList.remove('dirty-btn');
           if (globalRoadMasterData[caseNo]) {
             globalRoadMasterData[caseNo].manualNote = noteValue;
           }
+          showToast(`路權案件 ${caseNo} 備註已儲存`, 'success', 1800);
           setTimeout(() => { 
             saveBtn.innerText = "儲存"; 
-            saveBtn.style.background = "var(--color-background-info)"; 
+            saveBtn.style.background = ""; 
+            saveBtn.style.color = "";
             saveBtn.disabled = false; 
-            renderTable();
           }, 1200);
         } else { 
-          alert("寫入失敗：" + resJson.message); 
+          showToast("寫入失敗：" + resJson.message, 'error', 3500); 
           saveBtn.innerText = "儲存"; 
           saveBtn.disabled = false; 
         }
       } catch (err) { 
-        alert("網路連線失敗：" + err.message); 
+        showToast("網路連線失敗：" + err.message, 'error', 3500); 
         saveBtn.innerText = "儲存"; 
         saveBtn.disabled = false; 
       }
@@ -1162,7 +2287,6 @@
     async function saveCivilStatus(id, isChecked) {
       const statusSpan = document.getElementById(`civil-status-${id}`); const checkbox = document.getElementById(`civil-${id}`);
       if (!statusSpan || !checkbox) return;
-      if (APPS_SCRIPT_URL.includes("xxxx")) { alert("請先在 HTML 原始碼中配置正確的 APPS_SCRIPT_URL！"); return; }
       statusSpan.innerText = "⏳"; checkbox.disabled = true;
       try {
         let civilValue = "";
@@ -1174,10 +2298,12 @@
         const resJson = await sbUpdateRow({ table: CONFIG.TABLE_WORK_ORDERS, key: '工作單流水號', id: id, col: '土木ok', val: civilValue });
         if (resJson.status === 'success') {
           statusSpan.innerText = "✅"; statusSpan.style.color = "var(--color-text-success)";
+          checkbox.title = civilValue || '尚未勾選土木 OK';
           const targetObj = globalData.find(d => d.id === id); if (targetObj) targetObj.civilOk = civilValue;
+          showToast(isChecked ? `工單 ${id} 已標記土木 OK` : `工單 ${id} 已取消土木 OK`, 'success', 1800);
           setTimeout(() => { statusSpan.innerText = ""; checkbox.disabled = false; }, 1000);
-        } else { alert("寫入失敗：" + resJson.message); statusSpan.innerText = "❌"; checkbox.checked = !isChecked; checkbox.disabled = false; }
-      } catch (err) { alert("網路連線失敗：" + err.message); statusSpan.innerText = "❌"; checkbox.checked = !isChecked; checkbox.disabled = false; }
+        } else { showToast("寫入失敗：" + resJson.message, 'error', 3500); statusSpan.innerText = "❌"; checkbox.checked = !isChecked; checkbox.disabled = false; }
+      } catch (err) { showToast("網路連線失敗：" + err.message, 'error', 3500); statusSpan.innerText = "❌"; checkbox.checked = !isChecked; checkbox.disabled = false; }
     }
 
     function syncFilterUIStyles() {
@@ -1192,6 +2318,7 @@
         else btn.classList.toggle('active', selectedPurposes.has(btn.dataset.purpose));
       });
       document.querySelectorAll('#bureau-bars .bar-row').forEach(row => { row.classList.toggle('active', selectedBureaus.has(row.dataset.bureau)); });
+      document.querySelectorAll('#designer-bars .bar-row').forEach(row => { row.classList.toggle('active', selectedDesigners.has(row.dataset.designer)); });
       document.querySelectorAll('#filter-engno-toggle-btns .filter-btn').forEach(btn => {
         if (btn.dataset.engno === 'all') btn.classList.toggle('active', selectedEngNos.size === 0);
         else btn.classList.toggle('active', selectedEngNos.has(btn.dataset.engno));
@@ -1203,6 +2330,83 @@
       document.querySelectorAll('#filter-status-btns .filter-btn').forEach(btn => {
         if (btn.dataset.status === 'all') btn.classList.toggle('active', selectedStatuses.size === 0);
         else btn.classList.toggle('active', selectedStatuses.has(btn.dataset.status));
+      });
+      document.querySelectorAll('.metric[data-kpi-status]').forEach(card => {
+        const st = card.dataset.kpiStatus;
+        if (st === 'all') {
+          const anyJob = ['completed', 'overdue', 'delayed', 'pending'].some(k => selectedStatuses.has(k));
+          card.classList.toggle('active-kpi', !anyJob);
+        } else {
+          card.classList.toggle('active-kpi', selectedStatuses.has(st));
+        }
+      });
+    }
+
+    function renderActiveFilterChips() {
+      const bar = document.getElementById('active-filters-bar');
+      const resetBtn = document.getElementById('btn-reset-all-filters');
+      if (!bar) return;
+      const chips = [];
+      if (schedSyncTable && (schedDateStart || schedDateEnd)) {
+        chips.push({ label: `交商日期: ${schedDateStart || '不限'} ~ ${schedDateEnd || '不限'}`, type: 'dateRange', val: '' });
+      }
+      if (selectedUrgency) {
+        const uDef = URGENCY_DEFS.find(u => u.key === selectedUrgency);
+        chips.push({ label: `緊急度: ${uDef ? uDef.label : selectedUrgency}`, type: 'urgency', val: '' });
+      }
+      if (textSearchQuery) chips.push({ label: `搜尋: ${textSearchQuery}`, type: 'search', val: '' });
+      selectedEngNos.forEach(v => chips.push({ label: `工程: ${v}`, type: 'engNo', val: v }));
+      selectedBudgets.forEach(v => chips.push({ label: `動支: ${v.substring(0, 10)}`, type: 'budget', val: v }));
+      selectedPurposes.forEach(v => chips.push({ label: `用途: ${v}`, type: 'purpose', val: v }));
+      selectedDesigners.forEach(v => chips.push({ label: `設計員: ${v}`, type: 'designer', val: v }));
+      selectedBureauPrefixes.forEach(v => chips.push({ label: `局別前兩碼: ${v}`, type: 'bureau2', val: v }));
+      selectedBureaus.forEach(v => chips.push({ label: `交換局: ${v}`, type: 'bureau', val: v }));
+      selectedStatuses.forEach(v => chips.push({ label: `狀態: ${STATUS_LABELS[v] || v}`, type: 'status', val: v }));
+      for (const k in colFilters) {
+        if (colFilters[k]) chips.push({ label: `${COL_NAMES[k] || '欄位'}: ${colFilters[k]}`, type: 'col', val: k });
+      }
+
+      const hasAny = chips.length > 0 || colSort.dir !== 0;
+      if (resetBtn) resetBtn.style.display = hasAny ? '' : 'none';
+      bar.classList.toggle('has-filters', chips.length > 0);
+      if (chips.length === 0) {
+        bar.innerHTML = '';
+        return;
+      }
+      bar.innerHTML = `<span style="font-size:11px;font-weight:600;color:var(--color-text-secondary);">目前篩選：</span>` + chips.map((c, idx) =>
+        `<span class="filter-chip">${escapeHtml(c.label)}<button type="button" data-chip-idx="${idx}" title="移除此條件">×</button></span>`
+      ).join('');
+
+      bar.querySelectorAll('button[data-chip-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const c = chips[+btn.dataset.chipIdx];
+          if (!c) return;
+          if (c.type === 'dateRange') {
+            schedDateStart = ''; schedDateEnd = '';
+            const ds = document.getElementById('sched-date-start'); if (ds) ds.value = '';
+            const de = document.getElementById('sched-date-end'); if (de) de.value = '';
+            document.querySelectorAll('#schedule-tracker-card [data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === 'all'));
+          } else if (c.type === 'urgency') {
+            selectedUrgency = '';
+          } else if (c.type === 'search') {
+            textSearchQuery = '';
+            const s = document.getElementById('txt-search'); if (s) s.value = '';
+            const cb = document.getElementById('btn-clear-search'); if (cb) cb.style.display = 'none';
+          } else if (c.type === 'engNo') selectedEngNos.delete(c.val);
+          else if (c.type === 'budget') selectedBudgets.delete(c.val);
+          else if (c.type === 'purpose') selectedPurposes.delete(c.val);
+          else if (c.type === 'designer') selectedDesigners.delete(c.val);
+          else if (c.type === 'bureau2') selectedBureauPrefixes.delete(c.val);
+          else if (c.type === 'bureau') selectedBureaus.delete(c.val);
+          else if (c.type === 'status') selectedStatuses.delete(c.val);
+          else if (c.type === 'col') {
+            delete colFilters[c.val];
+            const el = document.querySelector(`#col-filter-row [data-col="${c.val}"]`);
+            if (el) el.value = '';
+          }
+          currentPage = 1;
+          renderTable();
+        });
       });
     }
 
@@ -1366,8 +2570,8 @@
             ${road.note1 ? `<div><b>📌 備註1：</b>${road.note1}</div>` : ''}
             <div style="display:flex; align-items:center; margin-top:6px; gap:6px; flex-wrap:wrap;">
               <b style="color:var(--color-text-primary);">📝 路權手動備註：</b>
-              <input type="text" id="road-note-${escapeHtml(road.caseNo)}" class="note-input" style="flex:1; min-width:200px; max-width:400px;" value="${escapeHtml(road.manualNote)}" placeholder="輸入路權手動備註...">
-              <button id="road-save-btn-${road.caseNo}" class="note-save-btn" onclick="saveRoadManualNote('${road.caseNo}')">儲存</button>
+              <input type="text" id="road-note-${escapeHtml(road.caseNo)}" class="note-input" style="flex:1; min-width:200px; max-width:400px;" value="${escapeHtml(road.manualNote)}" placeholder="輸入路權手動備註 (按 Enter 儲存)..." oninput="markNoteDirty(this, 'road-save-btn-${escapeHtml(road.caseNo)}')" onkeydown="if(event.key==='Enter'){event.preventDefault();saveRoadManualNote('${escapeHtml(road.caseNo)}');}">
+              <button id="road-save-btn-${escapeHtml(road.caseNo)}" class="note-save-btn" onclick="saveRoadManualNote('${escapeHtml(road.caseNo)}')">儲存</button>
             </div>
           </div>
 
@@ -1385,7 +2589,19 @@
       const dd = String(today.getDate()).padStart(2, '0');
       const todayNum = parseInt(`${minguoYear}${mm}${dd}`, 10);
 
+      const filterStartDate = (schedSyncTable && schedDateStart) ? parseIsoLocalDate(schedDateStart) : null;
+      const filterEndDate = (schedSyncTable && schedDateEnd) ? parseIsoLocalDate(schedDateEnd) : null;
+      const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
       currentFilteredData = globalData.filter(d => {
+        if (filterStartDate || filterEndDate) {
+          if (!d.handoverDate) return false;
+          if (filterStartDate && d.handoverDate < filterStartDate) return false;
+          if (filterEndDate && d.handoverDate > filterEndDate) return false;
+        }
+        if (selectedUrgency) {
+          if (getWorkOrderUrgencyBucket(d, todayMidnight) !== selectedUrgency) return false;
+        }
         const caseNo = extractRoadCaseNo(d.rd1Note);
         const roadInfo = caseNo ? globalRoadMasterData[caseNo] : null;
         const roadSearchText = roadInfo ? `${roadInfo.caseNo} ${roadInfo.status} ${roadInfo.purpose} ${roadInfo.authUnit} ${roadInfo.contractor} ${roadInfo.applicant} ${roadInfo.location} ${roadInfo.note} ${roadInfo.note1} ${roadInfo.manualNote}` : '';
@@ -1438,23 +2654,50 @@
 
         let bName = d.bureau ? String(d.bureau).replace('雲林', '').trim() : '';
         const matchesBureau = (selectedBureaus.size === 0) || selectedBureaus.has(bName);
+        const matchesBureauPrefix = (selectedBureauPrefixes.size === 0) || selectedBureauPrefixes.has(getBureauPrefix2(d.bureau));
 
-        return matchesText && matchesEngNo && matchesBudget && matchesPurpose && matchesDesigner && matchesStatus && matchesBureau && matchColumnFilters(d);
+        return matchesText && matchesEngNo && matchesBudget && matchesPurpose && matchesDesigner && matchesStatus && matchesBureau && matchesBureauPrefix && matchColumnFilters(d);
       });
       sortFilteredData();
       refreshColSelects();
       updateSortIndicators();
+      renderActiveFilterChips();
+
+      const totalFiltered = currentFilteredData.length;
+      const totalGlobal = globalData.length;
+      const isFiltered = totalFiltered !== totalGlobal;
 
       if(document.getElementById('filter-count')) {
-        document.getElementById('filter-count').innerText = `${currentFilteredData.length.toLocaleString()} 件篩選工單`;
+        document.getElementById('filter-count').innerText = isFiltered
+          ? `${totalFiltered.toLocaleString()} / ${totalGlobal.toLocaleString()} 件工單`
+          : `${totalFiltered.toLocaleString()} 件工單`;
       }
 
-      let subCompleted = 0, subDelayed = 0, subPending = 0;
+      let subCompleted = 0, subDelayed = 0, subPending = 0, subOverdue = 0, subPoints = 0;
       currentFilteredData.forEach(d => {
-        if ((d.status || '').includes('1.已完工')) subCompleted++;
-        else if ((d.status || '').includes('3.未完工擇日')) subDelayed++;
-        else subPending++;
+        subPoints += (d.points || 0);
+        const s = d.status || '';
+        if (s.includes('1.已完工')) subCompleted++;
+        else {
+          const estNum = parseInt(d.estComplete, 10);
+          if (!isNaN(estNum) && todayNum > estNum) subOverdue++;
+          if (s.includes('3.未完工擇日')) subDelayed++;
+          else subPending++;
+        }
       });
+
+      const subRate = totalFiltered > 0 ? ((subCompleted / totalFiltered) * 100).toFixed(1) : '0.0';
+      if (document.getElementById('m-total-jobs')) {
+        document.getElementById('m-total-jobs').innerText = totalFiltered.toLocaleString();
+        document.getElementById('m-total-sub').innerText = isFiltered ? `篩選結果（總計 ${totalGlobal.toLocaleString()} 件）` : '雲林轄區全局';
+        document.getElementById('m-total-points').innerText = Math.round(subPoints).toLocaleString();
+        document.getElementById('m-points-sub').innerText = isFiltered ? '目前篩選累計積點' : '各施工類別累計';
+        document.getElementById('m-completed-jobs').innerText = subCompleted.toLocaleString();
+        document.getElementById('m-completed-rate').innerText = `完成率 ${subRate}%`;
+        document.getElementById('m-overdue-jobs').innerText = subOverdue.toLocaleString();
+        document.getElementById('m-delayed-jobs').innerText = subDelayed.toLocaleString();
+        document.getElementById('m-pending-jobs').innerText = subPending.toLocaleString();
+      }
       
       if(document.getElementById('leg-pending')) {
         document.getElementById('leg-pending').innerText = subPending.toLocaleString();
@@ -1487,7 +2730,13 @@
 
       const tbody = document.getElementById('detail-tbody');
       if(!tbody) return;
-      const renderLimit = currentFilteredData.slice(0, 60); 
+      const effectivePageSize = pageSize === 0 ? Math.max(totalFiltered, 1) : pageSize;
+      const totalPages = Math.max(1, Math.ceil(totalFiltered / effectivePageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+      const startIdx = (currentPage - 1) * effectivePageSize;
+      const endIdx = Math.min(startIdx + effectivePageSize, totalFiltered);
+      const renderLimit = currentFilteredData.slice(startIdx, endIdx); 
 
       let dynamicColspan = 16 - hiddenColumns.size;
 
@@ -1554,7 +2803,7 @@
             
             <td style="text-align:center; ${checkHide(10)}">
               <div style="display:flex; align-items:center; justify-content:center; gap:4px;">
-                <input type="checkbox" id="civil-${safeId}" style="width:16px; height:16px; cursor:pointer;" ${(d.civilOk || '').startsWith('OK') ? 'checked' : ''} onchange="saveCivilStatus('${safeId}', this.checked)">
+                <input type="checkbox" id="civil-${safeId}" style="width:16px; height:16px; cursor:pointer;" title="${escapeHtml(d.civilOk || '尚未勾選土木 OK')}" ${(d.civilOk || '').startsWith('OK') ? 'checked' : ''} onchange="saveCivilStatus('${safeId}', this.checked)">
                 <span id="civil-status-${safeId}" style="font-size:11px;"></span>
               </div>
             </td>
@@ -1563,7 +2812,7 @@
             <td style="font-size:13px;color:var(--color-text-tertiary); ${checkHide(12)}">${escapeHtml(d.bureau)}</td>
             <td style="${checkHide(13)}">
               <div style="display:flex; align-items:center;">
-                <input type="text" id="note-${safeId}" class="note-input" value="${escapeHtml(d.manualNote)}" placeholder="點擊鍵入備註...">
+                <input type="text" id="note-${safeId}" class="note-input" value="${escapeHtml(d.manualNote)}" placeholder="鍵入備註 (Enter 存)" oninput="markNoteDirty(this, 'save-btn-${safeId}')" onkeydown="if(event.key==='Enter'){event.preventDefault();saveManualNote('${safeId}');}">
                 <button id="save-btn-${safeId}" class="note-save-btn" onclick="saveManualNote('${safeId}')">儲存</button>
               </div>
             </td>
@@ -1574,11 +2823,482 @@
         `;
       }).join('');
 
-      if (currentFilteredData.length > 60) {
-        tbody.innerHTML += `<tr><td colspan="${dynamicColspan}" style="text-align:center;color:var(--color-text-tertiary);background:var(--color-background-secondary);font-size:11px;padding:8px">💡 提示：符合五維複合條件共 ${currentFilteredData.length} 筆，已自動分流顯示前 60 筆。</td></tr>`;
-      } else if (currentFilteredData.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="${dynamicColspan}" style="text-align:center;color:var(--color-text-tertiary);padding:24px">❌ 查無任何匹配工單。</td></tr>`;
+      if (currentFilteredData.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${dynamicColspan}" style="text-align:center;color:var(--color-text-tertiary);padding:28px">❌ 查無任何匹配工單。</td></tr>`;
       }
+
+      renderPaginationBar(totalFiltered, startIdx, endIdx, totalPages);
+      renderScheduleTracker();
+    }
+
+    // ==========================================
+    // 📅 交商日期區間進度追蹤（堆疊圖 + 甘特時間軸）
+    // ==========================================
+    function getWorkOrderProgressState(d, todayNum) {
+      const s = d.status || '';
+      if (s.includes('1.已完工')) return 'completed';
+      const estNum = parseInt(d.estComplete, 10);
+      if (!isNaN(estNum) && todayNum > estNum) return 'overdue';
+      if (s.includes('3.未完工擇日')) return 'delayed';
+      return 'pending';
+    }
+
+    function renderScheduleTracker() {
+      const card = document.getElementById('schedule-tracker-card');
+      if (!card) return;
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const todayNum = parseInt(`${today.getFullYear() - 1911}${String(today.getMonth() + 1).padStart(2, '0')}${String(today.getDate()).padStart(2, '0')}`, 10);
+
+      // 若已勾選同步明細表，直接使用 currentFilteredData（已經包含日期與其他所有篩選）；
+      // 若未勾選同步，則以目前其他篩選結果再套用此看板的日期區間。
+      let items = currentFilteredData;
+      if (!schedSyncTable && (schedDateStart || schedDateEnd)) {
+        const sD = parseIsoLocalDate(schedDateStart);
+        const eD = parseIsoLocalDate(schedDateEnd);
+        items = currentFilteredData.filter(d => {
+          if (!d.handoverDate) return false;
+          if (sD && d.handoverDate < sD) return false;
+          if (eD && d.handoverDate > eD) return false;
+          return true;
+        });
+      }
+
+      // 更新區間摘要 KPI
+      let cntCompleted = 0, cntOverdue = 0, cntDelayed = 0, cntPending = 0, sumPts = 0;
+      items.forEach(d => {
+        sumPts += (d.points || 0);
+        const st = getWorkOrderProgressState(d, todayNum);
+        if (st === 'completed') cntCompleted++;
+        else if (st === 'overdue') cntOverdue++;
+        else if (st === 'delayed') cntDelayed++;
+        else cntPending++;
+      });
+      const rate = items.length > 0 ? ((cntCompleted / items.length) * 100).toFixed(1) : '0.0';
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('sk-total', items.length.toLocaleString());
+      setTxt('sk-completed', cntCompleted.toLocaleString());
+      setTxt('sk-rate', `${rate}%`);
+      setTxt('sk-overdue', cntOverdue.toLocaleString());
+      setTxt('sk-delayed', cntDelayed.toLocaleString());
+      setTxt('sk-pending', cntPending.toLocaleString());
+      setTxt('sk-points', Math.round(sumPts).toLocaleString());
+
+      if (schedActiveView === 'trend') {
+        renderScheduleTrendChart(items, todayNum);
+      } else {
+        renderProgressMatrixView(items, today, todayNum);
+      }
+    }
+
+    function getWorkOrderUrgencyBucket(d, todayMidnight) {
+      if ((d.status || '').includes('1.已完工')) return 'completed';
+      if (!d.estCompleteDate) return 'no_date';
+      const diffDays = Math.round((d.estCompleteDate.getTime() - todayMidnight.getTime()) / 86400000);
+      if (diffDays < -30) return 'over30';
+      if (diffDays < -7) return 'over8_30';
+      if (diffDays < 0) return 'over1_7';
+      if (diffDays <= 7) return 'due7';
+      return 'safe';
+    }
+
+    function renderScheduleTrendChart(items, todayNum) {
+      const canvas = document.getElementById('scheduleTrendChart');
+      if (!canvas) return;
+      const hintEl = document.getElementById('sched-trend-hint');
+
+      const isBureau2Mode = schedGranularity === 'bureau2';
+      if (hintEl) {
+        hintEl.textContent = isBureau2Mode
+          ? '💡 點擊任一根長條可直接篩選該「交換局前兩碼」工單'
+          : '💡 點擊任一根長條可直接聚焦該時段工單';
+      }
+
+      const sourceItems = isBureau2Mode ? items : items.filter(d => d.handoverDate);
+      if (sourceItems.length === 0) {
+        if (scheduleTrendChartInstance) { scheduleTrendChartInstance.destroy(); scheduleTrendChartInstance = null; }
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+
+      const bucketMap = new Map();
+      let buckets = [];
+
+      if (isBureau2Mode) {
+        sourceItems.forEach(d => {
+          const p2 = getBureauPrefix2(d.bureau);
+          if (!bucketMap.has(p2)) {
+            bucketMap.set(p2, { key: p2, label: p2, bureau2: p2, completed: 0, overdue: 0, delayed: 0, pending: 0 });
+          }
+          const rec = bucketMap.get(p2);
+          const st = getWorkOrderProgressState(d, todayNum);
+          rec[st]++;
+        });
+        buckets = [...bucketMap.values()].sort((a, b) => {
+          const ta = a.completed + a.overdue + a.delayed + a.pending;
+          const tb = b.completed + b.overdue + b.delayed + b.pending;
+          return (tb - ta) || a.key.localeCompare(b.key, 'zh-Hant');
+        });
+      } else {
+        let minD = sourceItems[0].handoverDate, maxD = sourceItems[0].handoverDate;
+        sourceItems.forEach(d => {
+          if (d.handoverDate < minD) minD = d.handoverDate;
+          if (d.handoverDate > maxD) maxD = d.handoverDate;
+        });
+        const spanDays = Math.max(1, Math.round((maxD - minD) / 86400000) + 1);
+
+        let mode = schedGranularity;
+        if (mode === 'auto') {
+          if (spanDays <= 35) mode = 'day';
+          else if (spanDays <= 180) mode = 'week';
+          else mode = 'month';
+        }
+
+        const getBucket = (dt) => {
+          if (mode === 'day') {
+            const iso = toIsoDateStr(dt);
+            return { key: iso, label: `${String(dt.getMonth() + 1).padStart(2, '0')}/${String(dt.getDate()).padStart(2, '0')}`, startStr: iso, endStr: iso };
+          }
+          if (mode === 'week') {
+            const mon = new Date(dt);
+            const dayOfWeek = (mon.getDay() + 6) % 7; // Monday = 0
+            mon.setDate(mon.getDate() - dayOfWeek);
+            const sun = new Date(mon); sun.setDate(sun.getDate() + 6);
+            const sIso = toIsoDateStr(mon), eIso = toIsoDateStr(sun);
+            return { key: sIso, label: `${String(mon.getMonth() + 1).padStart(2, '0')}/${String(mon.getDate()).padStart(2, '0')}週`, startStr: sIso, endStr: eIso };
+          }
+          const y = dt.getFullYear(), m = dt.getMonth();
+          const first = new Date(y, m, 1), last = new Date(y, m + 1, 0);
+          const key = `${y}-${String(m + 1).padStart(2, '0')}`;
+          return { key, label: `${y - 1911}/${String(m + 1).padStart(2, '0')}`, startStr: toIsoDateStr(first), endStr: toIsoDateStr(last) };
+        };
+
+        sourceItems.forEach(d => {
+          const b = getBucket(d.handoverDate);
+          if (!bucketMap.has(b.key)) {
+            bucketMap.set(b.key, { ...b, completed: 0, overdue: 0, delayed: 0, pending: 0 });
+          }
+          const rec = bucketMap.get(b.key);
+          const st = getWorkOrderProgressState(d, todayNum);
+          rec[st]++;
+        });
+        buckets = [...bucketMap.values()].sort((a, b) => a.key.localeCompare(b.key));
+      }
+
+      schedBucketsMeta = buckets;
+
+      const labels = buckets.map(b => b.label);
+      const dataComp = buckets.map(b => b.completed);
+      const dataOver = buckets.map(b => b.overdue);
+      const dataDel = buckets.map(b => b.delayed);
+      const dataPend = buckets.map(b => b.pending);
+      const dataRate = buckets.map(b => {
+        const tot = b.completed + b.overdue + b.delayed + b.pending;
+        return tot > 0 ? Number(((b.completed / tot) * 100).toFixed(1)) : 0;
+      });
+
+      if (scheduleTrendChartInstance) scheduleTrendChartInstance.destroy();
+      scheduleTrendChartInstance = new Chart(canvas, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: '已完工', data: dataComp, backgroundColor: '#1D9E75', stack: 'jobs', order: 2 },
+            { label: '逾期', data: dataOver, backgroundColor: '#D85A30', stack: 'jobs', order: 2 },
+            { label: '擇日續工', data: dataDel, backgroundColor: '#BA7517', stack: 'jobs', order: 2 },
+            { label: '施工中/未回報', data: dataPend, backgroundColor: '#888780', stack: 'jobs', order: 2 },
+            {
+              label: '完工率 (%)',
+              type: 'line',
+              data: dataRate,
+              yAxisID: 'y1',
+              borderColor: '#378ADD',
+              backgroundColor: '#378ADD',
+              borderWidth: 2,
+              pointRadius: 3,
+              tension: 0.25,
+              order: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          onClick: (_evt, elements) => {
+            if (!elements || elements.length === 0) return;
+            const idx = elements[0].index;
+            const meta = schedBucketsMeta[idx];
+            if (!meta) return;
+            if (meta.bureau2) {
+              if (selectedBureauPrefixes.has(meta.bureau2)) selectedBureauPrefixes.delete(meta.bureau2);
+              else selectedBureauPrefixes.add(meta.bureau2);
+              currentPage = 1;
+              renderTable();
+              showToast(`已切換局別前兩碼篩選：${meta.bureau2}`, 'info', 2000);
+              return;
+            }
+            schedDateStart = meta.startStr;
+            schedDateEnd = meta.endStr;
+            schedSyncTable = true;
+            const ds = document.getElementById('sched-date-start'); if (ds) ds.value = meta.startStr;
+            const de = document.getElementById('sched-date-end'); if (de) de.value = meta.endStr;
+            const chk = document.getElementById('chk-sync-date-table'); if (chk) chk.checked = true;
+            document.querySelectorAll('#schedule-tracker-card [data-preset]').forEach(b => b.classList.remove('active'));
+            currentPage = 1;
+            renderTable();
+            showToast(`已聚焦時段：${meta.startStr} ～ ${meta.endStr}`, 'info', 2200);
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                footer: (tipItems) => {
+                  const total = tipItems.filter(t => t.dataset.type !== 'line').reduce((s, t) => s + (t.parsed.y || 0), 0);
+                  return isBureau2Mode
+                    ? `此局別總交商件數：${total} 件（點擊可篩選明細）`
+                    : `區段總交商件數：${total} 件（點擊可篩選明細）`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, title: { display: true, text: '件數' }, ticks: { precision: 0 } },
+            y1: { position: 'right', beginAtZero: true, max: 100, grid: { drawOnChartArea: false }, ticks: { callback: v => v + '%' } }
+          }
+        }
+      });
+    }
+
+    function renderProgressMatrixView(items, today, todayNum) {
+      const urgGrid = document.getElementById('urgency-grid');
+      const urgHint = document.getElementById('urgency-active-hint');
+      const matrixWrap = document.getElementById('progress-matrix-container');
+      if (!urgGrid || !matrixWrap) return;
+
+      // 1. 計算未完工緊急度 6 分級
+      const bucketStats = {};
+      URGENCY_DEFS.forEach(u => { bucketStats[u.key] = { count: 0, points: 0 }; });
+      let uncompletedTotal = 0;
+
+      // 若目前有套用 selectedUrgency，為讓使用者仍可看見各級件數並直接切換，分級統計以不含 selectedUrgency 的集合計算
+      let baseForUrgency = items;
+      if (selectedUrgency) {
+        const sD = parseIsoLocalDate(schedDateStart);
+        const eD = parseIsoLocalDate(schedDateEnd);
+        baseForUrgency = globalData.filter(d => {
+          if (sD || eD) {
+            if (!d.handoverDate) return false;
+            if (sD && d.handoverDate < sD) return false;
+            if (eD && d.handoverDate > eD) return false;
+          }
+          if (selectedEngNos.size > 0 && !selectedEngNos.has(d.engNo)) return false;
+          if (selectedBudgets.size > 0 && !selectedBudgets.has(d.budget)) return false;
+          if (selectedPurposes.size > 0 && !selectedPurposes.has(d.purpose)) return false;
+          if (selectedDesigners.size > 0 && !selectedDesigners.has(d.designer)) return false;
+          let bName = d.bureau ? String(d.bureau).replace('雲林', '').trim() : '';
+          if (selectedBureaus.size > 0 && !selectedBureaus.has(bName)) return false;
+          if (selectedBureauPrefixes.size > 0 && !selectedBureauPrefixes.has(getBureauPrefix2(d.bureau))) return false;
+          return true;
+        });
+      }
+
+      baseForUrgency.forEach(d => {
+        const bk = getWorkOrderUrgencyBucket(d, today);
+        if (bk === 'completed') return;
+        uncompletedTotal++;
+        if (bucketStats[bk]) {
+          bucketStats[bk].count++;
+          bucketStats[bk].points += (d.points || 0);
+        }
+      });
+
+      if (urgHint) {
+        const activeDef = URGENCY_DEFS.find(u => u.key === selectedUrgency);
+        urgHint.textContent = activeDef ? `目前篩選：${activeDef.label}（再點一次取消）` : `未完工共 ${uncompletedTotal.toLocaleString()} 件`;
+      }
+
+      urgGrid.innerHTML = URGENCY_DEFS.map(u => {
+        const st = bucketStats[u.key];
+        const pct = uncompletedTotal > 0 ? ((st.count / uncompletedTotal) * 100).toFixed(0) : 0;
+        const isActive = selectedUrgency === u.key;
+        return `
+          <div class="urgency-card ${isActive ? 'active' : ''}" style="--urg-color:${u.color}" onclick="toggleUrgencyFilter('${u.key}')" title="點擊篩選「${u.label}」工單">
+            <div class="urgency-title"><span>${u.label}</span><span>${pct}%</span></div>
+            <div class="urgency-count">${st.count.toLocaleString()} <span style="font-size:12px;font-weight:500;color:var(--color-text-tertiary)">件</span></div>
+            <div class="urgency-sub">${Math.round(st.points).toLocaleString()} 點</div>
+          </div>
+        `;
+      }).join('');
+
+      // 2. 計算責任/單位進度矩陣
+      if (items.length === 0) {
+        matrixWrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--color-text-tertiary);font-size:13px;">此篩選條件下無工單資料。</div>`;
+        return;
+      }
+
+      const groupMap = new Map();
+      const getGroupKey = (d) => {
+        if (matrixGroupBy === 'bureau2') return getBureauPrefix2(d.bureau);
+        if (matrixGroupBy === 'bureau') return d.bureau ? String(d.bureau).replace('雲林', '').trim() : '未知區域';
+        if (matrixGroupBy === 'budget') return d.budget || '未歸類';
+        if (matrixGroupBy === 'purpose') return d.purpose || '未歸類';
+        return d.designer || '未指定';
+      };
+
+      items.forEach(d => {
+        const k = getGroupKey(d);
+        if (!groupMap.has(k)) {
+          groupMap.set(k, { name: k, total: 0, completed: 0, overdue: 0, delayed: 0, pending: 0, uncompletedPts: 0 });
+        }
+        const g = groupMap.get(k);
+        g.total++;
+        const st = getWorkOrderProgressState(d, todayNum);
+        g[st]++;
+        if (st !== 'completed') g.uncompletedPts += (d.points || 0);
+      });
+
+      const rows = [...groupMap.values()].map(g => ({
+        ...g,
+        uncompleted: g.total - g.completed,
+        rate: g.total > 0 ? (g.completed / g.total) * 100 : 0
+      }));
+
+      rows.sort((a, b) => {
+        if (matrixSortBy === 'uncompleted') return (b.uncompleted - a.uncompleted) || (b.overdue - a.overdue);
+        if (matrixSortBy === 'rate_asc') return (a.rate - b.rate) || (b.uncompleted - a.uncompleted);
+        if (matrixSortBy === 'total') return (b.total - a.total) || (b.overdue - a.overdue);
+        return (b.overdue - a.overdue) || (b.uncompleted - a.uncompleted) || (b.total - a.total);
+      });
+
+      const colTitleMap = { designer: '設計員', bureau2: '交換局前兩碼', bureau: '交換局名', budget: '預算動支別', purpose: '用途別' };
+      const isRowSelected = (name) => {
+        if (matrixGroupBy === 'designer') return selectedDesigners.has(name);
+        if (matrixGroupBy === 'bureau2') return selectedBureauPrefixes.has(name);
+        if (matrixGroupBy === 'bureau') return selectedBureaus.has(name);
+        if (matrixGroupBy === 'budget') return selectedBudgets.has(name);
+        if (matrixGroupBy === 'purpose') return selectedPurposes.has(name);
+        return false;
+      };
+
+      matrixWrap.innerHTML = `
+        <table class="progress-matrix-table">
+          <thead>
+            <tr>
+              <th>${colTitleMap[matrixGroupBy] || '分組'} (${rows.length})</th>
+              <th>交商總數</th>
+              <th>已完工</th>
+              <th style="color:#D85A30">🔴 逾期</th>
+              <th style="color:#BA7517">擇日續工</th>
+              <th>施工中</th>
+              <th>未完工積點</th>
+              <th style="width:165px;">進度結構 / 完工率</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => {
+              const pComp = r.total > 0 ? (r.completed / r.total) * 100 : 0;
+              const pOver = r.total > 0 ? (r.overdue / r.total) * 100 : 0;
+              const pDel = r.total > 0 ? (r.delayed / r.total) * 100 : 0;
+              const pPend = Math.max(0, 100 - pComp - pOver - pDel);
+              const safeName = escapeHtml(r.name);
+              const activeCls = isRowSelected(r.name) ? 'active-row' : '';
+              return `
+                <tr class="${activeCls}" data-group-name="${safeName}" onclick="toggleMatrixGroupFilter(this.dataset.groupName)" title="點擊篩選「${safeName}」工單">
+                  <td>${safeName}</td>
+                  <td><b>${r.total.toLocaleString()}</b></td>
+                  <td style="color:#1D9E75">${r.completed.toLocaleString()}</td>
+                  <td style="color:${r.overdue > 0 ? '#D85A30' : 'var(--color-text-tertiary)'};font-weight:${r.overdue > 0 ? '700' : '400'}">${r.overdue.toLocaleString()}</td>
+                  <td style="color:${r.delayed > 0 ? '#BA7517' : 'var(--color-text-tertiary)'}">${r.delayed.toLocaleString()}</td>
+                  <td style="color:var(--color-text-secondary)">${r.pending.toLocaleString()}</td>
+                  <td style="font-family:monospace;font-size:12px;">${Math.round(r.uncompletedPts).toLocaleString()}</td>
+                  <td>
+                    <div class="pm-bar-wrap">
+                      <div class="pm-bar-track" title="已完工 ${pComp.toFixed(0)}% / 逾期 ${pOver.toFixed(0)}% / 擇日 ${pDel.toFixed(0)}%">
+                        <div class="pm-bar-seg" style="width:${pComp.toFixed(1)}%;background:#1D9E75"></div>
+                        <div class="pm-bar-seg" style="width:${pOver.toFixed(1)}%;background:#D85A30"></div>
+                        <div class="pm-bar-seg" style="width:${pDel.toFixed(1)}%;background:#BA7517"></div>
+                        <div class="pm-bar-seg" style="width:${pPend.toFixed(1)}%;background:#888780;opacity:0.45"></div>
+                      </div>
+                      <span style="min-width:42px;font-weight:600;color:${r.rate >= 80 ? '#1D9E75' : (r.rate < 40 ? '#D85A30' : 'var(--color-text-primary)')}">${r.rate.toFixed(0)}%</span>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function toggleUrgencyFilter(key) {
+      selectedUrgency = (selectedUrgency === key) ? '' : key;
+      currentPage = 1;
+      renderTable();
+      if (selectedUrgency) {
+        const uDef = URGENCY_DEFS.find(u => u.key === selectedUrgency);
+        showToast(`已篩選緊急度：${uDef ? uDef.label : selectedUrgency}`, 'info', 1800);
+      }
+    }
+
+    function toggleMatrixGroupFilter(name) {
+      if (!name) return;
+      const targetSet = matrixGroupBy === 'bureau2' ? selectedBureauPrefixes
+        : matrixGroupBy === 'bureau' ? selectedBureaus
+        : matrixGroupBy === 'budget' ? selectedBudgets
+        : matrixGroupBy === 'purpose' ? selectedPurposes
+        : selectedDesigners;
+      if (targetSet.has(name)) targetSet.delete(name);
+      else targetSet.add(name);
+      currentPage = 1;
+      renderTable();
+    }
+
+    function renderPaginationBar(total, startIdx, endIdx, totalPages) {
+      const bar = document.getElementById('pagination-bar');
+      if (!bar) return;
+      if (total === 0) {
+        bar.innerHTML = '';
+        return;
+      }
+      const rangeText = `顯示第 <b>${(startIdx + 1).toLocaleString()}</b> – <b>${endIdx.toLocaleString()}</b> 筆，共 <b>${total.toLocaleString()}</b> 筆`;
+      bar.innerHTML = `
+        <div>${rangeText}</div>
+        <div class="pagination-controls">
+          <label style="display:inline-flex;align-items:center;gap:4px;">每頁
+            <select id="sel-page-size" class="page-size-select">
+              <option value="30" ${pageSize === 30 ? 'selected' : ''}>30 筆</option>
+              <option value="60" ${pageSize === 60 ? 'selected' : ''}>60 筆</option>
+              <option value="100" ${pageSize === 100 ? 'selected' : ''}>100 筆</option>
+              <option value="200" ${pageSize === 200 ? 'selected' : ''}>200 筆</option>
+              <option value="0" ${pageSize === 0 ? 'selected' : ''}>全部顯示</option>
+            </select>
+          </label>
+          <button type="button" class="page-btn" id="btn-page-first" ${currentPage <= 1 ? 'disabled' : ''}>« 首頁</button>
+          <button type="button" class="page-btn" id="btn-page-prev" ${currentPage <= 1 ? 'disabled' : ''}>‹ 上一頁</button>
+          <span style="padding:0 4px;">第 <b>${currentPage}</b> / ${totalPages} 頁</span>
+          <button type="button" class="page-btn" id="btn-page-next" ${currentPage >= totalPages ? 'disabled' : ''}>下一頁 ›</button>
+          <button type="button" class="page-btn" id="btn-page-last" ${currentPage >= totalPages ? 'disabled' : ''}>末頁 »</button>
+        </div>
+      `;
+      const scrollTableTop = () => {
+        const tc = document.querySelector('.table-container');
+        if (tc) tc.scrollTop = 0;
+      };
+      bar.querySelector('#sel-page-size')?.addEventListener('change', e => {
+        pageSize = parseInt(e.target.value, 10);
+        localStorage.setItem('cht_pageSize', String(pageSize));
+        currentPage = 1;
+        renderTable();
+        scrollTableTop();
+      });
+      bar.querySelector('#btn-page-first')?.addEventListener('click', () => { currentPage = 1; renderTable(); scrollTableTop(); });
+      bar.querySelector('#btn-page-prev')?.addEventListener('click', () => { currentPage = Math.max(1, currentPage - 1); renderTable(); scrollTableTop(); });
+      bar.querySelector('#btn-page-next')?.addEventListener('click', () => { currentPage = Math.min(totalPages, currentPage + 1); renderTable(); scrollTableTop(); });
+      bar.querySelector('#btn-page-last')?.addEventListener('click', () => { currentPage = totalPages; renderTable(); scrollTableTop(); });
     }
 
     // ==========================================
@@ -1690,6 +3410,7 @@
           if (colSort.idx !== i) colSort = { idx: i, dir: 1 };
           else colSort.dir = colSort.dir === 1 ? -1 : (colSort.dir === -1 ? 0 : 1);
           if (colSort.dir === 0) colSort.idx = -1;
+          currentPage = 1;
           renderTable();
         });
       });
@@ -1709,11 +3430,11 @@
       fr.addEventListener('input', e => {
         const el = e.target; if (el.tagName !== 'INPUT') return;
         clearTimeout(timer);
-        timer = setTimeout(() => { colFilters[el.dataset.col] = el.value.trim(); renderTable(); }, 200);
+        timer = setTimeout(() => { colFilters[el.dataset.col] = el.value.trim(); currentPage = 1; renderTable(); }, 200);
       });
       fr.addEventListener('change', e => {
         const el = e.target; if (el.tagName !== 'SELECT') return;
-        colFilters[el.dataset.col] = el.value; renderTable();
+        colFilters[el.dataset.col] = el.value; currentPage = 1; renderTable();
       });
       fr.addEventListener('click', e => e.stopPropagation());
 
@@ -1723,11 +3444,14 @@
         colFilters = {}; colSort = { idx: -1, dir: 0 };
         fr.querySelectorAll('input').forEach(i => i.value = '');
         fr.querySelectorAll('select').forEach(s => s.value = '');
+        currentPage = 1;
         renderTable();
       };
       document.querySelector('.table-container').before(btn);
     }
     initColumnTools();
+    applySavedTheme();
+    applySavedColumnPrefs();
 
     function statusTag(s, estComplete, todayNum) {
       if (s.includes('1.已完工')) return `<span class="tag" style="background:#E1F5EE;color:#085041">已完工</span>`;
@@ -1742,7 +3466,7 @@
 
     // 🚀 核心升級：導入 SheetJS 陣列模式原生地輸出為 Excel (.xlsx) 檔案
     function exportFilteredTableToExcel() {
-      if (!currentFilteredData || currentFilteredData.length === 0) { alert("currently no data to export!"); return; }
+      if (!currentFilteredData || currentFilteredData.length === 0) { showToast("目前沒有可匯出的篩選資料！", "error"); return; }
       
       const headers = ["工程編號", "工作單流水號", "設計員", "設計圖狀態", "交商日期", "預完日期", "預算動支別", "用途別", "交商積點數", "回報狀態", "土木ok", "RD1備註", "路權案件編號", "路權申請狀態", "路權單位", "路權廠商", "路證有效起迄", "路權手動備註", "交換局名", "手動備註", "施工地點", "PCD施工備註"];
       const exportData = [headers];
@@ -1784,6 +3508,7 @@
       
       // 自動匯出成原生的 .xlsx 格式檔案
       XLSX.writeFile(wb, `CHT_工單進階篩選報表_${today.getFullYear()}${mm}${dd}.xlsx`);
+      showToast(`已匯出 ${currentFilteredData.length.toLocaleString()} 筆工單至 Excel`, 'success');
     }
 
     // 開頁密碼：這裡存 SHA-256 雜湊值（密碼已設定）
@@ -1793,19 +3518,56 @@
       return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
     }
     async function initPasswordGate() {
-      const li = document.getElementById('loading-indicator');
-      if (sessionStorage.getItem('pageAuthOk') === PAGE_PASSWORD_HASH) { await fetchCloudSheetsData(); return; }
-      for (let i = 0; i < 3; i++) {
-        const pw = prompt("🔐 請輸入網頁瀏覽密碼：");
-        if (pw === null) break;
-        if (await sha256Hex(pw) === PAGE_PASSWORD_HASH) {
-          sessionStorage.setItem('pageAuthOk', PAGE_PASSWORD_HASH);
-          await fetchCloudSheetsData();
-          return;
-        }
-        alert("密碼錯誤");
+      if (sessionStorage.getItem('pageAuthOk') === PAGE_PASSWORD_HASH) {
+        await fetchCloudSheetsData();
+        return;
       }
-      li.innerHTML = `❌ <b>拒絕存取</b>：必須輸入正確密碼才能檢視工程資訊。<br><a href="javascript:location.reload()">重新輸入</a>`;
+      const overlay = document.getElementById('auth-overlay');
+      const form = document.getElementById('auth-form');
+      const input = document.getElementById('auth-password-input');
+      const eyeBtn = document.getElementById('auth-eye-btn');
+      const errEl = document.getElementById('auth-error');
+      const submitBtn = document.getElementById('auth-submit-btn');
+
+      if (!overlay || !form || !input) {
+        await fetchCloudSheetsData();
+        return;
+      }
+
+      overlay.classList.add('open');
+      setTimeout(() => input.focus(), 50);
+
+      eyeBtn?.addEventListener('click', () => {
+        const isPw = input.type === 'password';
+        input.type = isPw ? 'text' : 'password';
+        eyeBtn.textContent = isPw ? '🙈' : '👁️';
+        input.focus();
+      });
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const pw = input.value;
+        if (!pw) return;
+        submitBtn.disabled = true;
+        submitBtn.textContent = '驗證中...';
+        errEl.textContent = '';
+        try {
+          if (await sha256Hex(pw) === PAGE_PASSWORD_HASH) {
+            sessionStorage.setItem('pageAuthOk', PAGE_PASSWORD_HASH);
+            overlay.classList.remove('open');
+            await fetchCloudSheetsData();
+          } else {
+            errEl.textContent = '❌ 密碼錯誤，請重新輸入。';
+            input.select();
+            input.focus();
+          }
+        } catch (err) {
+          errEl.textContent = '❌ 驗證過程發生錯誤：' + err.message;
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = '進入儀表板';
+        }
+      });
     }
     window.addEventListener('DOMContentLoaded', initPasswordGate);
   </script>
