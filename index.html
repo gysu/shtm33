@@ -789,6 +789,76 @@
     .road-link-pill:hover {
       opacity: 0.85;
     }
+
+    /* ⭐ 路權到期文字報表面板 */
+    .road-report-panel {
+      margin-bottom: 12px;
+      padding: 12px 14px;
+      border-radius: var(--border-radius-md);
+      background: var(--color-background-warning);
+      border: 1px solid var(--color-border-secondary);
+      border-left: 4px solid #BA7517;
+    }
+    .road-report-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .road-report-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--color-text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .road-report-badges {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .road-report-options {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: var(--color-text-secondary);
+    }
+    .road-report-options label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .road-report-textarea {
+      width: 100%;
+      min-height: 150px;
+      max-height: 360px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.55;
+      font-family: "Microsoft JhengHei", "Anthropic Sans", monospace;
+      background: var(--color-background-primary);
+      color: var(--color-text-primary);
+      border: 0.5px solid var(--color-border-secondary);
+      border-radius: 6px;
+      resize: vertical;
+      outline: none;
+    }
+    .road-report-textarea:focus {
+      border-color: var(--color-border-info);
+      box-shadow: 0 0 0 2px var(--color-background-info);
+    }
   </style>
   <style id="mcp-host-variables">
     :root {
@@ -1066,6 +1136,7 @@
         <button type="button" class="filter-btn" id="btn-toggle-filters">🎛️ 收合篩選條件</button>
         <button type="button" class="filter-btn" id="btn-toggle-col-chooser">📋 顯示欄位設定</button>
         <button type="button" class="filter-btn" id="btn-reset-all-filters" style="display:none;color:var(--color-text-danger);border-color:var(--color-border-danger);font-weight:600;">🔄 重置全部篩選</button>
+        <button type="button" class="filter-btn" id="btn-toggle-road-report" style="background:var(--color-background-warning); color:var(--color-text-warning); border-color:#BA7517; font-weight:600;" title="輸出目前篩選工單的路權到期文字報表">⭐ 路權到期報表</button>
         <button type="button" class="filter-btn" id="btn-export-excel" style="background:var(--color-background-success); color:var(--color-text-success); border-color:var(--color-border-success); font-weight:600;">📊 匯出為 Excel</button>
       </div>
     </div>
@@ -1082,6 +1153,7 @@
         <button type="button" class="quick-pill" data-kw="未上傳">未上傳</button>
         <button type="button" class="quick-pill" data-kw="有備註">有備註</button>
         <button type="button" class="quick-pill" data-kw="有路權">有路權</button>
+        <button type="button" class="quick-pill" data-kw="ok" title="搜尋土木 OK 工單並自動產生路權到期報表">土木OK</button>
       </div>
     </div>
 
@@ -1134,6 +1206,27 @@
         <button class="filter-btn active" data-col="14" onclick="toggleColumn(14, this)">施工地點</button>
         <button class="filter-btn active" data-col="15" onclick="toggleColumn(15, this)">PCD施工備註</button>
       </div>
+    </div>
+
+    <div id="road-expiry-report-panel" class="road-report-panel hide-board-engine">
+      <div class="road-report-header">
+        <div class="road-report-title">
+          <span>⭐ 路權到期未完工快報（依路權到期日由近到遠排序）</span>
+          <span id="road-report-badges" class="road-report-badges"></span>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="filter-btn" id="btn-copy-road-report" style="background:var(--color-background-info); color:var(--color-text-info); border-color:var(--color-border-info); font-weight:600;">📋 一鍵複製報表</button>
+          <button type="button" class="filter-btn" id="btn-close-road-report" title="收合報表面板">✕ 關閉</button>
+        </div>
+      </div>
+      <div class="road-report-options">
+        <label><input type="checkbox" id="chk-rr-uncompleted" checked> 僅未完工</label>
+        <label><input type="checkbox" id="chk-rr-has-permit" checked> 僅有路權期限</label>
+        <label><input type="checkbox" id="chk-rr-merge-case" checked> 合併同路權工單</label>
+        <label><input type="checkbox" id="chk-rr-show-days"> 顯示剩餘天數</label>
+        <label><input type="checkbox" id="chk-rr-show-note"> 附上手動備註</label>
+      </div>
+      <textarea id="road-report-textarea" class="road-report-textarea" spellcheck="false" placeholder="目前篩選條件下尚無符合的路權到期工單..."></textarea>
     </div>
 
     <div class="table-container">
@@ -1852,6 +1945,7 @@
       if (clearBtn) clearBtn.style.display = 'none';
       colFilters = {};
       colSort = { idx: -1, dir: 0 };
+      roadReportManualState = null;
       schedDateStart = '';
       schedDateEnd = '';
       selectedUrgency = '';
@@ -1949,6 +2043,22 @@
       });
 
       document.getElementById('btn-reset-all-filters')?.addEventListener('click', resetAllFilters);
+
+      // ⭐ 綁定路權到期文字報表控制項
+      document.getElementById('btn-toggle-road-report')?.addEventListener('click', () => {
+        const panel = document.getElementById('road-expiry-report-panel');
+        const isCurrentlyHidden = !panel || panel.classList.contains('hide-board-engine');
+        roadReportManualState = isCurrentlyHidden ? 'open' : 'closed';
+        syncAndRenderRoadExpiryReport();
+      });
+      document.getElementById('btn-close-road-report')?.addEventListener('click', () => {
+        roadReportManualState = 'closed';
+        syncAndRenderRoadExpiryReport();
+      });
+      document.getElementById('btn-copy-road-report')?.addEventListener('click', copyRoadExpiryReport);
+      ['chk-rr-uncompleted', 'chk-rr-has-permit', 'chk-rr-merge-case', 'chk-rr-show-days', 'chk-rr-show-note'].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', renderRoadExpiryReport);
+      });
 
       // 🚀 綁定到 Excel 匯出模組
       document.getElementById('btn-export-excel').addEventListener('click', exportFilteredTableToExcel);
@@ -2238,13 +2348,25 @@
       const noteValue = noteInput.value.trim();
       saveBtn.innerText = "⏳"; saveBtn.disabled = true;
       try {
-        const resJson = await sbUpdateRow({ table: CONFIG.TABLE_WORK_ORDERS, key: '工作單流水號', id: id, col: '手動備註', val: noteValue });
+        const otherTable = CONFIG.TABLE_WORK_ORDERS === 'shtm33' ? 'shtm33_mg' : 'shtm33';
+        const [resJson, syncRes] = await Promise.all([
+          sbUpdateRow({ table: CONFIG.TABLE_WORK_ORDERS, key: '工作單流水號', id: id, col: '手動備註', val: noteValue }),
+          supabaseClient.from(otherTable).update({ '手動備註': noteValue }).eq('工作單流水號', id).select('工作單流水號')
+        ]);
         if (resJson.status === 'success') {
           saveBtn.innerText = "✅"; saveBtn.style.background = "var(--color-border-success)"; saveBtn.style.color = "#fff";
           noteInput.classList.remove('dirty');
           saveBtn.classList.remove('dirty-btn');
           const targetObj = globalData.find(d => d.id === id); if (targetObj) targetObj.manualNote = noteValue;
-          showToast(`工單 ${id} 備註已儲存`, 'success', 1800);
+          if (!document.getElementById('road-expiry-report-panel')?.classList.contains('hide-board-engine')) renderRoadExpiryReport();
+          const baseMsg = `工單 ${id} 備註已儲存`;
+          if (syncRes && syncRes.error) {
+            showToast(`${baseMsg}（同步 ${otherTable} 失敗：${syncRes.error.message}）`, 'info', 3000);
+          } else if (syncRes && Array.isArray(syncRes.data) && syncRes.data.length > 0) {
+            showToast(`${baseMsg}（已同步 ${otherTable}）`, 'success', 2200);
+          } else {
+            showToast(baseMsg, 'success', 1800);
+          }
           setTimeout(() => { saveBtn.innerText = "儲存"; saveBtn.style.background = ""; saveBtn.style.color = ""; saveBtn.disabled = false; }, 1200);
         } else { showToast("寫入失敗：" + resJson.message, 'error', 3500); saveBtn.innerText = "儲存"; saveBtn.disabled = false; }
       } catch (err) { showToast("網路連線失敗：" + err.message, 'error', 3500); saveBtn.innerText = "儲存"; saveBtn.disabled = false; }
@@ -2265,6 +2387,7 @@
           if (globalRoadMasterData[caseNo]) {
             globalRoadMasterData[caseNo].manualNote = noteValue;
           }
+          if (!document.getElementById('road-expiry-report-panel')?.classList.contains('hide-board-engine')) renderRoadExpiryReport();
           showToast(`路權案件 ${caseNo} 備註已儲存`, 'success', 1800);
           setTimeout(() => { 
             saveBtn.innerText = "儲存"; 
@@ -2295,12 +2418,24 @@
           const dd = String(now.getDate()).padStart(2, '0'); const hh = String(now.getHours()).padStart(2, '0'); const min = String(now.getMinutes()).padStart(2, '0');
           civilValue = `OK (${yyyy}-${mm}-${dd} ${hh}:${min})`;
         }
-        const resJson = await sbUpdateRow({ table: CONFIG.TABLE_WORK_ORDERS, key: '工作單流水號', id: id, col: '土木ok', val: civilValue });
+        const otherTable = CONFIG.TABLE_WORK_ORDERS === 'shtm33' ? 'shtm33_mg' : 'shtm33';
+        const [resJson, syncRes] = await Promise.all([
+          sbUpdateRow({ table: CONFIG.TABLE_WORK_ORDERS, key: '工作單流水號', id: id, col: '土木ok', val: civilValue }),
+          supabaseClient.from(otherTable).update({ '土木ok': civilValue }).eq('工作單流水號', id).select('工作單流水號')
+        ]);
         if (resJson.status === 'success') {
           statusSpan.innerText = "✅"; statusSpan.style.color = "var(--color-text-success)";
           checkbox.title = civilValue || '尚未勾選土木 OK';
           const targetObj = globalData.find(d => d.id === id); if (targetObj) targetObj.civilOk = civilValue;
-          showToast(isChecked ? `工單 ${id} 已標記土木 OK` : `工單 ${id} 已取消土木 OK`, 'success', 1800);
+          if (!document.getElementById('road-expiry-report-panel')?.classList.contains('hide-board-engine')) renderRoadExpiryReport();
+          const baseMsg = isChecked ? `工單 ${id} 已標記土木 OK` : `工單 ${id} 已取消土木 OK`;
+          if (syncRes && syncRes.error) {
+            showToast(`${baseMsg}（同步 ${otherTable} 失敗：${syncRes.error.message}）`, 'info', 3000);
+          } else if (syncRes && Array.isArray(syncRes.data) && syncRes.data.length > 0) {
+            showToast(`${baseMsg}（已同步 ${otherTable}）`, 'success', 2200);
+          } else {
+            showToast(baseMsg, 'success', 1800);
+          }
           setTimeout(() => { statusSpan.innerText = ""; checkbox.disabled = false; }, 1000);
         } else { showToast("寫入失敗：" + resJson.message, 'error', 3500); statusSpan.innerText = "❌"; checkbox.checked = !isChecked; checkbox.disabled = false; }
       } catch (err) { showToast("網路連線失敗：" + err.message, 'error', 3500); statusSpan.innerText = "❌"; checkbox.checked = !isChecked; checkbox.disabled = false; }
@@ -2608,6 +2743,7 @@
         const hasRoadTag = caseNo ? "有路權 路權編號 有路證" : "";
 
         const hasManualNoteText = (d.manualNote && String(d.manualNote).trim() !== "") ? "已備註 有備註" : "";
+        const hasCivilOkTag = (d.civilOk && String(d.civilOk).trim().toLowerCase().startsWith("ok")) ? "土木ok 土木 ok" : "";
         const drawingVal = d.designDrawing ? String(d.designDrawing).trim() : "";
         const drawingFilterText = (drawingVal === "" || drawingVal.toLowerCase().includes("未上傳") || drawingVal.toLowerCase() === "null") ? "未上傳 無設計圖" : "已上傳 有設計圖";
 
@@ -2627,6 +2763,7 @@
           (d.bureau && String(d.bureau).toLowerCase().includes(textSearchQuery)) ||
           roadSearchText.toLowerCase().includes(textSearchQuery) ||
           hasRoadTag.includes(textSearchQuery) ||
+          hasCivilOkTag.includes(textSearchQuery) ||
           hasManualNoteText.includes(textSearchQuery) ||
           drawingFilterText.includes(textSearchQuery);
 
@@ -2829,6 +2966,7 @@
 
       renderPaginationBar(totalFiltered, startIdx, endIdx, totalPages);
       renderScheduleTracker();
+      syncAndRenderRoadExpiryReport();
     }
 
     // ==========================================
@@ -3462,6 +3600,255 @@
         return `<span class="tag" style="background:var(--color-background-danger); color:var(--color-text-danger); font-weight:bold; border: 0.5px solid var(--color-border-danger, rgba(167, 61, 57, 0.5))">⚠️ 逾期 (${baseStatus})</span>`;
       }
       return `<span class="tag" style="${baseStyle}">${baseStatus}</span>`;
+    }
+
+    // ==========================================
+    // ⭐ 路權到期未完工快報（搜尋 OK 自動產生）
+    // ==========================================
+    let roadReportManualState = null; // null | 'open' | 'closed'
+    let lastOkSearchActive = false;
+    let lastRoadReportCount = 0;
+
+    function isWorkOrderCompleted(d) {
+      const s = d.status || '';
+      return s.includes('1.已完工') || s.includes('1.現已完工') || s.includes('完工工程') || s.includes('聯通已完工');
+    }
+
+    function isOkSearchActive() {
+      const q = (textSearchQuery || '').trim().toLowerCase();
+      if (q === 'ok' || q === '土木ok' || q === '土木 ok' || q.includes('路權到')) return true;
+      if (typeof colFilters !== 'undefined' && colFilters && colFilters[10] === 'OK') return true;
+      return false;
+    }
+
+    function extractPermitEndFromManualNote(noteText, todayMidnight) {
+      if (!noteText) return null;
+      const str = String(noteText).trim();
+      const kwIdx = str.indexOf('路權到');
+      if (kwIdx === -1) return null;
+
+      const afterKw = str.slice(kwIdx + 3).trim();
+
+      // 1. 完整年月日：如 115/12/9、115年12月9日、2026-12-09
+      const fullMatch = afterKw.match(/^(\d{2,4})\s*[年\/\-\.]\s*(\d{1,2})\s*[月\/\-\.]\s*(\d{1,2})\s*[日號]?/);
+      if (fullMatch) {
+        let y = parseInt(fullMatch[1], 10);
+        if (y < 1911) y += 1911;
+        const m = parseInt(fullMatch[2], 10);
+        const day = parseInt(fullMatch[3], 10);
+        if (m >= 1 && m <= 12 && day >= 1 && day <= 31) {
+          const dt = new Date(y, m - 1, day);
+          dt.setHours(0, 0, 0, 0);
+          return { date: dt, rawLabel: `${m}/${day}` };
+        }
+      }
+
+      // 2. 月/日 或 月日：如 12/9、12月9日、12-17、12.17
+      const mdMatch = afterKw.match(/^(\d{1,2})\s*[\/月\-\.]\s*(\d{1,2})\s*[日號]?/);
+      if (mdMatch) {
+        const m = parseInt(mdMatch[1], 10);
+        const day = parseInt(mdMatch[2], 10);
+        if (m >= 1 && m <= 12 && day >= 1 && day <= 31) {
+          const y = todayMidnight.getFullYear();
+          let dt = new Date(y, m - 1, day);
+          dt.setHours(0, 0, 0, 0);
+          const diff = Math.round((dt.getTime() - todayMidnight.getTime()) / 86400000);
+          if (diff < -180) dt = new Date(y + 1, m - 1, day);
+          else if (diff > 180) dt = new Date(y - 1, m - 1, day);
+          dt.setHours(0, 0, 0, 0);
+          return { date: dt, rawLabel: `${m}/${day}` };
+        }
+      }
+
+      // 3. 含「路權到」關鍵字但非標準日期格式（如「路權到月底」）
+      const fallbackToken = (afterKw.split(/[\s,，;；()（）\[\]【】]/)[0] || '').slice(0, 12);
+      return { date: null, rawLabel: fallbackToken || '備註期限' };
+    }
+
+    function syncAndRenderRoadExpiryReport() {
+      const panel = document.getElementById('road-expiry-report-panel');
+      const toggleBtn = document.getElementById('btn-toggle-road-report');
+      if (!panel) return;
+
+      const okActive = isOkSearchActive();
+      if (okActive && !lastOkSearchActive) {
+        // 剛觸發 OK 搜尋時，自動展開報表
+        roadReportManualState = null;
+      } else if (!okActive && lastOkSearchActive && roadReportManualState === 'closed') {
+        roadReportManualState = null;
+      }
+      lastOkSearchActive = okActive;
+
+      const shouldShow = (roadReportManualState === 'open') || (roadReportManualState !== 'closed' && okActive);
+      panel.classList.toggle('hide-board-engine', !shouldShow);
+      if (toggleBtn) toggleBtn.classList.toggle('active', shouldShow);
+
+      if (shouldShow) {
+        renderRoadExpiryReport();
+      }
+    }
+
+    function renderRoadExpiryReport() {
+      const textarea = document.getElementById('road-report-textarea');
+      const badgesEl = document.getElementById('road-report-badges');
+      if (!textarea) return;
+
+      const onlyUncompleted = document.getElementById('chk-rr-uncompleted')?.checked ?? true;
+      const onlyHasPermit = document.getElementById('chk-rr-has-permit')?.checked ?? true;
+      const mergeSameCase = document.getElementById('chk-rr-merge-case')?.checked ?? true;
+      const showDays = document.getElementById('chk-rr-show-days')?.checked ?? false;
+      const showNote = document.getElementById('chk-rr-show-note')?.checked ?? false;
+
+      const today = new Date();
+      const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
+      const groupMap = new Map();
+      let skippedNoPermit = 0;
+
+      (currentFilteredData || []).forEach((d, idx) => {
+        if (onlyUncompleted && isWorkOrderCompleted(d)) return;
+
+        const caseNo = extractRoadCaseNo(d.rd1Note);
+        const road = caseNo ? globalRoadMasterData[caseNo] : null;
+        let roadPermitDate = (road && road.permitEnd) ? parseTaiwanDate(road.permitEnd) : null;
+        if (roadPermitDate) roadPermitDate.setHours(0, 0, 0, 0);
+
+        const manualPermit = extractPermitEndFromManualNote(d.manualNote, todayMidnight)
+          || (road ? extractPermitEndFromManualNote(road.manualNote, todayMidnight) : null);
+
+        const permitEndDate = (manualPermit && manualPermit.date) ? manualPermit.date : roadPermitDate;
+        const manualRawLabel = (!permitEndDate && manualPermit) ? manualPermit.rawLabel : '';
+        const hasPermitInfo = !!(permitEndDate || manualRawLabel);
+
+        if (onlyHasPermit && !hasPermitInfo) {
+          skippedNoPermit++;
+          return;
+        }
+
+        const key = (mergeSameCase && caseNo) ? `case:${caseNo}` : `row:${d.id || idx}_${idx}`;
+        if (!groupMap.has(key)) {
+          const diffDays = permitEndDate ? Math.round((permitEndDate.getTime() - todayMidnight.getTime()) / 86400000) : null;
+          groupMap.set(key, {
+            caseNo: caseNo || '',
+            permitEndDate,
+            manualRawLabel,
+            diffDays,
+            ids: [],
+            locs: [],
+            roadLoc: road ? (road.location || '') : '',
+            notes: []
+          });
+        } else {
+          const existing = groupMap.get(key);
+          if (!existing.permitEndDate && permitEndDate) {
+            existing.permitEndDate = permitEndDate;
+            existing.diffDays = Math.round((permitEndDate.getTime() - todayMidnight.getTime()) / 86400000);
+          } else if (!existing.permitEndDate && !existing.manualRawLabel && manualRawLabel) {
+            existing.manualRawLabel = manualRawLabel;
+          }
+        }
+        const g = groupMap.get(key);
+        const jobId = (d.id || d.engNo || '').trim();
+        if (jobId && !g.ids.includes(jobId)) g.ids.push(jobId);
+        const loc = (d.loc || '').trim();
+        if (loc && !g.locs.includes(loc)) g.locs.push(loc);
+        const mNote = (d.manualNote || '').trim();
+        if (mNote && !g.notes.includes(mNote)) g.notes.push(mNote);
+      });
+
+      const groups = [...groupMap.values()].sort((a, b) => {
+        if (a.permitEndDate && b.permitEndDate) {
+          const diff = a.permitEndDate.getTime() - b.permitEndDate.getTime();
+          if (diff !== 0) return diff;
+        } else if (a.permitEndDate || b.permitEndDate) {
+          return a.permitEndDate ? -1 : 1;
+        } else if (a.manualRawLabel || b.manualRawLabel) {
+          if (!!a.manualRawLabel !== !!b.manualRawLabel) return a.manualRawLabel ? -1 : 1;
+        }
+        return (a.ids[0] || '').localeCompare(b.ids[0] || '', 'zh-Hant', { numeric: true });
+      });
+
+      let overdueCnt = 0, soon7Cnt = 0, soon14Cnt = 0;
+      groups.forEach(g => {
+        if (g.diffDays === null) return;
+        if (g.diffDays < 0) overdueCnt++;
+        else if (g.diffDays <= 7) soon7Cnt++;
+        else if (g.diffDays <= 14) soon14Cnt++;
+      });
+
+      lastRoadReportCount = groups.length;
+
+      if (badgesEl) {
+        const parts = [`<span class="tag" style="background:var(--color-background-primary);color:var(--color-text-primary);border:0.5px solid var(--color-border-secondary);">共 ${groups.length} 筆</span>`];
+        if (overdueCnt > 0) parts.push(`<span class="tag" style="background:var(--color-background-danger);color:var(--color-text-danger);">🔴 已逾期 ${overdueCnt}</span>`);
+        if (soon7Cnt > 0) parts.push(`<span class="tag" style="background:#FAEEDA;color:#854F0B;">🟠 7天內 ${soon7Cnt}</span>`);
+        if (soon14Cnt > 0) parts.push(`<span class="tag" style="background:var(--color-background-info);color:var(--color-text-info);">🟡 8~14天 ${soon14Cnt}</span>`);
+        if (onlyHasPermit && skippedNoPermit > 0) {
+          parts.push(`<span style="color:var(--color-text-tertiary);font-weight:400;">（另 ${skippedNoPermit} 件無路權期限，取消勾選「僅有路權期限」可檢視）</span>`);
+        }
+        badgesEl.innerHTML = parts.join('');
+      }
+
+      if (groups.length === 0) {
+        textarea.value = '';
+        return;
+      }
+
+      const lines = groups.map(g => {
+        let prefix;
+        if (g.permitEndDate) {
+          const md = `${g.permitEndDate.getMonth() + 1}/${g.permitEndDate.getDate()}`;
+          const pad = md.length <= 4 ? '   ' : '  ';
+          prefix = `⭐路權到${md}${pad}`;
+        } else if (g.manualRawLabel) {
+          prefix = `⭐路權到${g.manualRawLabel}  `;
+        } else {
+          prefix = `⭐無路權期限  `;
+        }
+        const idsStr = g.ids.join('  ');
+        const locStr = g.locs.length > 0 ? g.locs[0] : (g.roadLoc || '');
+        let line = `${prefix}${idsStr}`;
+        if (locStr) line += `  ${locStr}`;
+        if (showDays && g.permitEndDate) {
+          if (g.diffDays < 0) line += ` (已逾期${Math.abs(g.diffDays)}天)`;
+          else if (g.diffDays === 0) line += ` (今日到期)`;
+          else line += ` (剩${g.diffDays}天)`;
+        }
+        if (showNote && g.notes.length > 0) {
+          line += ` [${g.notes.join(' / ')}]`;
+        }
+        return line;
+      });
+
+      textarea.value = lines.join('\n\n');
+    }
+
+    async function copyRoadExpiryReport() {
+      const textarea = document.getElementById('road-report-textarea');
+      if (!textarea || !textarea.value.trim()) {
+        showToast('目前沒有可複製的報表內容', 'error');
+        return;
+      }
+      const text = textarea.value;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          textarea.focus();
+          textarea.select();
+          document.execCommand('copy');
+        }
+        showToast(`已複製路權到期報表（共 ${lastRoadReportCount} 筆）`, 'success');
+      } catch (_) {
+        try {
+          textarea.focus();
+          textarea.select();
+          document.execCommand('copy');
+          showToast(`已複製路權到期報表（共 ${lastRoadReportCount} 筆）`, 'success');
+        } catch (err) {
+          showToast('複製失敗，請手動全選複製', 'error');
+        }
+      }
     }
 
     // 🚀 核心升級：導入 SheetJS 陣列模式原生地輸出為 Excel (.xlsx) 檔案
